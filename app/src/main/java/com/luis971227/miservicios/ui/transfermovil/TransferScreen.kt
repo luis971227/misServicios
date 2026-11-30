@@ -348,7 +348,7 @@ fun PantallaTransferir(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "\U0001F4F7  Escanear QR del destinatario",
+                            "📷  Escanear QR del destinatario",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
