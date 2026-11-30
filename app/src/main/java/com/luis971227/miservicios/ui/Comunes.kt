@@ -100,6 +100,8 @@ fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {})
     var perfilAbierto by remember(modulo.id) { mutableStateOf(false) }
     var contactosAbierta by remember(modulo.id) { mutableStateOf(false) }
     var pagosAbierta by remember(modulo.id) { mutableStateOf(false) }
+    var ayudaAbierta by remember(modulo.id) { mutableStateOf(false) }
+    var asistenteAbierta by remember(modulo.id) { mutableStateOf(false) }
     var transferAbierta by remember(modulo.id) { mutableStateOf(false) }
     var transferResumen by remember(modulo.id) { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -127,7 +129,7 @@ fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {})
     }
 
     SideEffect {
-        onPantallaAbierta(perfilAbierto || contactosAbierta || pagosAbierta || transferAbierta || comprasAbierta || abierta != null)
+        onPantallaAbierta(perfilAbierto || contactosAbierta || pagosAbierta || ayudaAbierta || asistenteAbierta || transferAbierta || comprasAbierta || abierta != null)
     }
 
     val opcion = abierta
@@ -141,6 +143,27 @@ fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {})
             onPagar = { cadena ->
                 pagosAbierta = false
                 marcar(cadena)
+            }
+        )
+    } else if (ayudaAbierta) {
+        PantallaAyuda(modulo = modulo, opciones = opcionesVisibles, onVolver = { ayudaAbierta = false })
+    } else if (asistenteAbierta) {
+        PantallaAsistenteIa(
+            modulo = modulo,
+            opciones = opcionesVisibles,
+            onVolver = { asistenteAbierta = false },
+            onMarcar = { codigo ->
+                asistenteAbierta = false
+                marcar(codigo)
+            },
+            onAbrirPantalla = { pantalla ->
+                asistenteAbierta = false
+                when (pantalla) {
+                    "transferir" -> transferAbierta = true
+                    "contactos" -> contactosAbierta = true
+                    "pagos" -> pagosAbierta = true
+                    "perfil" -> perfilAbierto = true
+                }
             }
         )
     } else if (transferAbierta) {
@@ -207,7 +230,9 @@ fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {})
                     else -> abierta = tocada
                 }
             },
-            onVerPasos = { abierta = it }
+            onVerPasos = { abierta = it },
+            onAyuda = { ayudaAbierta = true },
+            onAsistente = { asistenteAbierta = true }
         )
     } else {
         DetalleOpcion(
@@ -299,7 +324,9 @@ private fun MenuModulo(
     onBanco: (String) -> Unit = {},
     onOcultarTransfer: () -> Unit,
     onToque: (OpcionMenu) -> Unit,
-    onVerPasos: (OpcionMenu) -> Unit
+    onVerPasos: (OpcionMenu) -> Unit,
+    onAyuda: () -> Unit = {},
+    onAsistente: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -504,6 +531,44 @@ private fun MenuModulo(
                             color = Color(0xFF7A5A22)
                         )
                     }
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFFEDE7F6),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onAsistente() }
+                ) {
+                    Text(
+                        "\ud83e\udd16 Asistente IA",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp, horizontal = 8.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF4527A0)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFFE3F2FD),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onAyuda() }
+                ) {
+                    Text(
+                        "\u2753 Ayuda",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp, horizontal = 8.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1565C0)
+                    )
                 }
             }
             opciones.forEach { opcion ->

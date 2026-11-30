@@ -90,6 +90,7 @@ fun PantallaTransferir(
     var misAbierto by remember { mutableStateOf(false) }
     var mostrarMiQr by remember { mutableStateOf(false) }
     var cuentasAbiertas by remember { mutableStateOf(false) }
+    var contactoAbierto by remember { mutableStateOf(false) }
     var tarjetasOrigen by remember {
         mutableStateOf<List<String>>(
             context.getSharedPreferences("miservicios", android.content.Context.MODE_PRIVATE)
@@ -106,7 +107,12 @@ fun PantallaTransferir(
     }
     val colorAccion = Color(Modulos.tmv.colorB.toInt())
 
-    BackHandler { onVolver() }
+    BackHandler(enabled = !contactoAbierto) { onVolver() }
+
+    if (contactoAbierto) {
+        PantallaContactos(onVolver = { contactoAbierto = false; cuentas = Cuentas.listar(context) })
+        return
+    }
 
     val escaner = rememberLauncherForActivityResult(ScanContract()) { resultado ->
         val texto = resultado.contents ?: return@rememberLauncherForActivityResult
@@ -239,7 +245,7 @@ fun PantallaTransferir(
                         OutlinedTextField(
                             value = destino,
                             onValueChange = { destino = it },
-                            label = { Text("Tarjeta o Cuenta del destinatario") },
+                            label = { Text("Tarjeta del destinatario", maxLines = 1) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             trailingIcon = {
@@ -261,32 +267,58 @@ fun PantallaTransferir(
                             expanded = cuentasAbiertas && cuentas.isNotEmpty(),
                             onDismissRequest = { cuentasAbiertas = false }
                         ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "\u2715 Limpiar campo",
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                },
+                                onClick = {
+                                    destino = ""
+                                    telefono = ""
+                                    nombre = ""
+                                    cuentasAbiertas = false
+                                }
+                            )
                             cuentas.forEach { cuenta ->
                                 DropdownMenuItem(
                                     text = {
-                                        Text(
-                                            if (cuenta.nombre.isNotBlank()) cuenta.nombre + "  \u00b7  " + cuenta.numero
-                                            else cuenta.numero
-                                        )
+                                        Column {
+                                            Text(
+                                                cuenta.nombre.ifBlank { "Sin nombre" },
+                                                fontWeight = FontWeight.Medium
+                                            )
+                                            Text(
+                                                "\u2022\u2022\u2022\u2022 " + cuenta.numero.takeLast(4) +
+                                                    if (cuenta.telefono.isNotBlank()) "  \u00b7  Cel: " + cuenta.telefono else "",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
                                     },
                                     onClick = {
                                         destino = cuenta.numero
                                         telefono = cuenta.telefono
                                         nombre = cuenta.nombre
                                         cuentasAbiertas = false
-                                    },
-                                    trailingIcon = {
-                                        Text(
-                                            "\u2715",
-                                            color = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.clickable {
-                                                Cuentas.eliminar(context, cuenta.numero)
-                                                cuentas = Cuentas.listar(context)
-                                            }
-                                        )
                                     }
                                 )
                             }
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "Gestionar contactos",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                },
+                                onClick = {
+                                    cuentasAbiertas = false
+                                    contactoAbierto = true
+                                }
+                            )
                         }
                     }
                     // Guardar la cuenta con el nombre que escribas
