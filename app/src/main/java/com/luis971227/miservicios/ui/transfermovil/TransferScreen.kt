@@ -38,6 +38,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.runtime.Composable
@@ -249,13 +250,24 @@ fun PantallaTransferir(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             trailingIcon = {
-                                if (cuentas.isNotEmpty()) {
-                                    IconButton(onClick = { cuentasAbiertas = !cuentasAbiertas }) {
-                                        Icon(
-                                            Icons.Outlined.ArrowDropDown,
-                                            contentDescription = "Elegir un contacto guardado",
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (destino.isNotBlank()) {
+                                        IconButton(onClick = { destino = ""; telefono = ""; nombre = "" }) {
+                                            Icon(
+                                                Icons.Outlined.Close,
+                                                contentDescription = "Limpiar el campo",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    if (cuentas.isNotEmpty()) {
+                                        IconButton(onClick = { cuentasAbiertas = !cuentasAbiertas }) {
+                                            Icon(
+                                                Icons.Outlined.ArrowDropDown,
+                                                contentDescription = "Elegir un contacto guardado",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                     }
                                 }
                             },
@@ -267,36 +279,13 @@ fun PantallaTransferir(
                             expanded = cuentasAbiertas && cuentas.isNotEmpty(),
                             onDismissRequest = { cuentasAbiertas = false }
                         ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        "\u2715 Limpiar campo",
-                                        color = MaterialTheme.colorScheme.error,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                },
-                                onClick = {
-                                    destino = ""
-                                    telefono = ""
-                                    nombre = ""
-                                    cuentasAbiertas = false
-                                }
-                            )
                             cuentas.forEach { cuenta ->
                                 DropdownMenuItem(
                                     text = {
-                                        Column {
-                                            Text(
-                                                cuenta.nombre.ifBlank { "Sin nombre" },
-                                                fontWeight = FontWeight.Medium
-                                            )
-                                            Text(
-                                                "\u2022\u2022\u2022\u2022 " + cuenta.numero.takeLast(4) +
-                                                    if (cuenta.telefono.isNotBlank()) "  \u00b7  Cel: " + cuenta.telefono else "",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
+                                        Text(
+                                            cuenta.nombre.ifBlank { "Sin nombre" },
+                                            fontWeight = FontWeight.Medium
+                                        )
                                     },
                                     onClick = {
                                         destino = cuenta.numero

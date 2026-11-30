@@ -74,6 +74,15 @@ import com.luis971227.miservicios.util.AsistenteUssd
 
 @Composable
 fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {}) {
+    // Cada modulo usa su color propio en el tema: focus de los campos, botones y acentos
+    val esquemaModulo = MaterialTheme.colorScheme.copy(primary = Color(modulo.colorA.toInt()))
+    MaterialTheme(colorScheme = esquemaModulo) {
+        ContenidoModulo(modulo, onPantallaAbierta)
+    }
+}
+
+@Composable
+private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     var abierta by remember(modulo.id) { mutableStateOf<OpcionMenu?>(null) }
     var entradaPara by remember { mutableStateOf<OpcionMenu?>(null) }
@@ -541,8 +550,8 @@ private fun MenuModulo(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFEDE7F6),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                     modifier = Modifier
                         .weight(1f)
                         .clickable { onAsistente() }
@@ -551,15 +560,16 @@ private fun MenuModulo(
                         "\ud83e\udd16 Asistente IA",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 14.dp, horizontal = 8.dp),
+                            .padding(vertical = 6.dp, horizontal = 8.dp),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4527A0)
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFE3F2FD),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
                     modifier = Modifier
                         .weight(1f)
                         .clickable { onAyuda() }
@@ -568,10 +578,11 @@ private fun MenuModulo(
                         "\u2753 Ayuda",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 14.dp, horizontal = 8.dp),
+                            .padding(vertical = 6.dp, horizontal = 8.dp),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1565C0)
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
