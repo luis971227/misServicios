@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -67,11 +68,12 @@ fun PantallaTransferir(
     var tipoTransfer by remember { mutableStateOf("terceros") }
     var concepto by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf<String?>(null) }
-    var origen by remember { mutableStateOf("auto") }
+    var tipoOrigen by remember { mutableStateOf("ninguna") }
+    var cuentaMis by remember { mutableStateOf("") }
     var nuevaOrigen by remember { mutableStateOf("") }
-    var anadiendoOrigen by remember { mutableStateOf(false) }
     var monedaAbierta by remember { mutableStateOf(false) }
     var origenAbierto by remember { mutableStateOf(false) }
+    var misAbierto by remember { mutableStateOf(false) }
     var cuentasAbiertas by remember { mutableStateOf(false) }
     var tarjetasOrigen by remember {
         mutableStateOf<List<String>>(
@@ -121,25 +123,29 @@ fun PantallaTransferir(
                         )
                     )
                 )
-                .padding(bottom = 14.dp)
+                .statusBarsPadding()
+                .padding(start = 4.dp, end = 20.dp, bottom = 16.dp)
         ) {
-            TextButton(
-                onClick = onVolver,
-                colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-            ) {
-                Text("\u2190  Volver", fontWeight = FontWeight.SemiBold)
-            }
-            Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp)) {
+            Column {
+                TextButton(
+                    onClick = onVolver,
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                    modifier = Modifier.padding(start = 8.dp)
+                ) {
+                    Text("\u2190  Volver", fontWeight = FontWeight.SemiBold)
+                }
                 Text(
                     "Transferencia entre tarjetas",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    modifier = Modifier.padding(start = 12.dp)
                 )
                 Text(
                     "Banco: " + bancoNombre,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.padding(start = 12.dp, top = 2.dp)
                 )
             }
         }
@@ -258,19 +264,22 @@ fun PantallaTransferir(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    // 6. Cuenta de origen (opcional, desplegable)
+                    // 6. Cuenta de origen: como el original (CUP / USD / Mis Cuentas / Insertar)
                     Box {
                         OutlinedTextField(
                             value = when {
-                                origen == "auto" -> "Del banco"
-                                origen == "moneda:1" -> "Cuenta CUP"
-                                origen == "moneda:2" -> "Cuenta CUC"
-                                origen == "moneda:3" -> "Cuenta USD"
-                                else -> "\u2022\u2022\u2022\u2022 " + origen.takeLast(4)
+                                tipoOrigen == "cup" -> "Cuenta CUP"
+                                tipoOrigen == "usd" -> "Cuenta USD"
+                                tipoOrigen == "mis" && cuentaMis.isNotBlank() -> "\u2022\u2022\u2022\u2022 " + cuentaMis.takeLast(4)
+                                tipoOrigen == "mis" -> "Mis Cuentas"
+                                tipoOrigen == "insertar" && nuevaOrigen.replace("-", "").trim().length in 4..19 ->
+                                    "\u2022\u2022\u2022\u2022 " + nuevaOrigen.replace("-", "").trim().takeLast(4)
+                                tipoOrigen == "insertar" -> "Insertar mi cuenta"
+                                else -> "No seleccionada"
                             },
                             onValueChange = { },
                             readOnly = true,
-                            label = { Text("Cuenta de origen (opcional)") },
+                            label = { Text("Cuenta de origen") },
                             trailingIcon = { Text("\u25be") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -285,45 +294,84 @@ fun PantallaTransferir(
                             onDismissRequest = { origenAbierto = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Del banco") },
+                                text = { Text("Transferencia normal (sin origen)") },
                                 onClick = {
-                                    origen = "auto"
+                                    tipoOrigen = "ninguna"
+                                    cuentaMis = ""
                                     origenAbierto = false
                                 }
                             )
                             DropdownMenuItem(
                                 text = { Text("Cuenta CUP") },
                                 onClick = {
-                                    origen = "moneda:1"
+                                    tipoOrigen = "cup"
                                     origenAbierto = false
                                 }
                             )
                             DropdownMenuItem(
                                 text = { Text("Cuenta USD") },
                                 onClick = {
-                                    origen = "moneda:3"
+                                    tipoOrigen = "usd"
                                     origenAbierto = false
                                 }
                             )
-                            tarjetasOrigen.forEach { tarjeta ->
-                                DropdownMenuItem(
-                                    text = { Text("\u2022\u2022\u2022\u2022 " + tarjeta.takeLast(4)) },
-                                    onClick = {
-                                        origen = tarjeta
-                                        origenAbierto = false
-                                    }
-                                )
-                            }
+                            DropdownMenuItem(
+                                text = { Text("Mis Cuentas") },
+                                onClick = {
+                                    tipoOrigen = "mis"
+                                    origenAbierto = false
+                                }
+                            )
                             DropdownMenuItem(
                                 text = { Text("\uff0b Insertar mi cuenta") },
                                 onClick = {
-                                    anadiendoOrigen = true
+                                    tipoOrigen = "insertar"
                                     origenAbierto = false
                                 }
                             )
                         }
                     }
-                    if (anadiendoOrigen) {
+                    if (tipoOrigen == "mis") {
+                        if (tarjetasOrigen.isEmpty()) {
+                            Text(
+                                "No tienes cuentas guardadas. Usa \uff0b Insertar mi cuenta para añadir una.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            Box {
+                                OutlinedTextField(
+                                    value = if (cuentaMis.isBlank()) "Selecciona una cuenta" else "\u2022\u2022\u2022\u2022 " + cuentaMis.takeLast(4),
+                                    onValueChange = { },
+                                    readOnly = true,
+                                    label = { Text("Tus cuentas guardadas") },
+                                    trailingIcon = { Text("\u25be") },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Box(
+                                    Modifier
+                                        .matchParentSize()
+                                        .clickable { misAbierto = true }
+                                )
+                                DropdownMenu(
+                                    expanded = misAbierto,
+                                    onDismissRequest = { misAbierto = false }
+                                ) {
+                                    tarjetasOrigen.forEach { tarjeta ->
+                                        DropdownMenuItem(
+                                            text = { Text("\u2022\u2022\u2022\u2022 " + tarjeta.takeLast(4)) },
+                                            onClick = {
+                                                cuentaMis = tarjeta
+                                                misAbierto = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (tipoOrigen == "insertar") {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -344,9 +392,8 @@ fun PantallaTransferir(
                                         tarjetasOrigen = nuevas
                                         context.getSharedPreferences("miservicios", android.content.Context.MODE_PRIVATE)
                                             .edit().putStringSet("tarjetas_origen", nuevas.toSet()).apply()
-                                        origen = tarjeta
-                                        nuevaOrigen = ""
-                                        anadiendoOrigen = false
+                                        tipoOrigen = "insertar"
+                                        nuevaOrigen = tarjeta
                                         mensaje = null
                                     } else {
                                         mensaje = "La tarjeta de origen debe tener entre 4 y 19 dígitos"
@@ -418,6 +465,26 @@ fun PantallaTransferir(
                         Cuentas.guardar(context, CuentaGuardada("", numero, telefono.trim()))
                         cuentas = Cuentas.listar(context)
                     }
+                    val origenFinal = when (tipoOrigen) {
+                        "cup" -> "moneda:1"
+                        "usd" -> "moneda:3"
+                        "mis" -> {
+                            if (cuentaMis.isBlank()) {
+                                mensaje = "Selecciona una de tus cuentas guardadas"
+                                return@Button
+                            }
+                            cuentaMis
+                        }
+                        "insertar" -> {
+                            val t = nuevaOrigen.replace("-", "").trim()
+                            if (t.length in 4..19 && t.all { it.isDigit() }) t
+                            else {
+                                mensaje = "Escribe una tarjeta de origen válida (4 a 19 dígitos)"
+                                return@Button
+                            }
+                        }
+                        else -> ""
+                    }
                     context.getSharedPreferences("miservicios", android.content.Context.MODE_PRIVATE)
                         .edit()
                         .putBoolean("asistente_activo", true)
@@ -427,19 +494,18 @@ fun PantallaTransferir(
                         .putString("asistente_moneda", moneda)
                         .putString("asistente_tipo", tipoTransfer)
                         .putString("asistente_concepto", concepto.trim())
-                        .putString("asistente_origen", if (origen == "auto") "" else origen)
+                        .putString("asistente_origen", origenFinal)
                         .putLong("asistente_ts", System.currentTimeMillis())
                         .apply()
                     val partes = mutableListOf(
                         "Monto: " + monto.trim() + " " + moneda,
                         "Banco: " + bancoNombre
                     )
-                    if (origen != "auto") partes.add(
+                    if (origenFinal.isNotEmpty()) partes.add(
                         when {
-                            origen == "moneda:1" -> "Desde: Cuenta CUP"
-                            origen == "moneda:2" -> "Desde: Cuenta CUC"
-                            origen == "moneda:3" -> "Desde: Cuenta USD"
-                            else -> "Desde: \u2022\u2022\u2022\u2022 " + origen.takeLast(4)
+                            origenFinal == "moneda:1" -> "Desde: Cuenta CUP"
+                            origenFinal == "moneda:3" -> "Desde: Cuenta USD"
+                            else -> "Desde: \u2022\u2022\u2022\u2022 " + origenFinal.takeLast(4)
                         }
                     )
                     if (telefono.isNotBlank()) partes.add("Teléfono: " + telefono.trim())
