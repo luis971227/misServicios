@@ -239,8 +239,7 @@ object CerebroIa {
             return sb.toString().trim() to emptyList()
         }
 
-        return "No entendí del todo. Pregúntame por ejemplo: ¿cómo transfiero?, ¿cómo pago la electricidad?, ¿cómo guardo contactos?, ¿cómo veo el saldo?, ¿qué es el asistente USSD?" +
-            if (esTmv) "" else ""
+        return "No entendí del todo. Pregúntame por ejemplo: ¿cómo transfiero?, ¿cómo pago la electricidad?, ¿cómo guardo contactos?, ¿cómo veo el saldo?, ¿qué es el asistente USSD?" to emptyList()
     }
 }
 
