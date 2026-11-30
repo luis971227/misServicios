@@ -12,8 +12,8 @@ android {
         applicationId = "com.luis971227.miservicios"
         minSdk = 24
         targetSdk = 35
-        versionCode = 58
-        versionName = "1.38.0"
+        versionCode = 59
+        versionName = "1.39.0"
     }
 
     signingConfigs {
@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons)
     implementation(libs.androidx.material.icons.extended)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)
     debugImplementation(libs.androidx.ui.tooling)

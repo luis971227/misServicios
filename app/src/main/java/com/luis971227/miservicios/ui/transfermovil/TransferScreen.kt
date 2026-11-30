@@ -2,8 +2,11 @@ package com.luis971227.miservicios.ui.transfermovil
 
 import android.content.Intent
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -40,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,6 +64,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.luis971227.miservicios.data.CuentaGuardada
@@ -127,6 +134,33 @@ fun PantallaTransferir(
             mensaje = null
         } else {
             mensaje = "Este QR no trae el número en claro; escribe el destinatario manualmente"
+        }
+    }
+
+    val lanzadorFoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            try {
+                val reconocedor = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                reconocedor.process(InputImage.fromFilePath(context, uri))
+                    .addOnSuccessListener { vision ->
+                        val limpio = vision.text.replace(" ", "").replace("\n", "")
+                        val hallado = Regex("\\d{4}-\\d{4}-\\d{4}-\\d{4}").find(limpio)?.value?.replace("-", "")
+                            ?: Regex("\\d{16}").find(limpio.replace("-", ""))?.value
+                        if (hallado != null) {
+                            destino = hallado
+                            Toast.makeText(context, "Tarjeta detectada: " + hallado.chunked(4).joinToString("-"), Toast.LENGTH_LONG).show()
+                        } else {
+                            Toast.makeText(context, "No encontré una tarjeta de 16 dígitos en la foto", Toast.LENGTH_LONG).show()
+                        }
+                        reconocedor.close()
+                    }
+                    .addOnFailureListener {
+                        Toast.makeText(context, "No pude leer la imagen", Toast.LENGTH_SHORT).show()
+                        reconocedor.close()
+                    }
+            } catch (e: Exception) {
+                Toast.makeText(context, "No pude abrir la imagen", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -221,6 +255,25 @@ fun PantallaTransferir(
                         Icon(
                             Icons.Outlined.QrCode2,
                             contentDescription = "Generar mi QR",
+                            tint = Color(0xFF00564B),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.92f))
+                            .clickable {
+                                lanzadorFoto.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.PhotoLibrary,
+                            contentDescription = "Leer tarjeta desde una foto",
                             tint = Color(0xFF00564B),
                             modifier = Modifier.size(22.dp)
                         )

@@ -208,4 +208,18 @@ object TransfermovilUssd {
             null
         }
     }
+
+    // Consulta de saldo directa como la app oficial: *444*46*E(<moneda>*<tarjeta>)*<version>#
+    // BpaAccountQueryFragment.submitForm: cadena = monedaTarjeta + "*" + cuentaOrigen, selector 46
+    fun construirSaldo(monedaNum: String, tarjeta: String): String? {
+        return try {
+            val t = tarjeta.replace("-", "").replace(" ", "").trim()
+            if (t.length != 16 || !t.all { it.isDigit() }) return null
+            val m = when (monedaNum) { "2" -> "2"; "3" -> "3"; else -> "1" }
+            val semilla = Random().nextInt(100)
+            "*444*46*" + code(m + "*" + t, semilla) + "*" + VERSION_TEL + "#"
+        } catch (e: Exception) {
+            null
+        }
+    }
 }

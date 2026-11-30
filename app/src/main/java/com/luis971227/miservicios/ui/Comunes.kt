@@ -69,6 +69,7 @@ import com.luis971227.miservicios.marcarCodigo
 import com.luis971227.miservicios.ui.etecsa.PantallaCompras
 import com.luis971227.miservicios.ui.transfermovil.PantallaContactos
 import com.luis971227.miservicios.ui.transfermovil.PantallaPagos
+import com.luis971227.miservicios.data.Perfil
 import com.luis971227.miservicios.ui.transfermovil.PantallaPerfil
 import com.luis971227.miservicios.util.TransfermovilUssd
 import com.luis971227.miservicios.ui.transfermovil.PantallaTransferir
@@ -111,6 +112,8 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     var perfilAbierto by remember(modulo.id) { mutableStateOf(false) }
     var contactosAbierta by remember(modulo.id) { mutableStateOf(false) }
     var pagosAbierta by remember(modulo.id) { mutableStateOf(false) }
+    var pagosServicioInicial by remember(modulo.id) { mutableStateOf("") }
+    var saldoMonedasAbierto by remember(modulo.id) { mutableStateOf(false) }
     var ayudaAbierta by remember(modulo.id) { mutableStateOf(false) }
     var asistenteAbierta by remember(modulo.id) { mutableStateOf(false) }
     var transferAbierta by remember(modulo.id) { mutableStateOf(false) }
@@ -154,7 +157,8 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
             onPagar = { cadena ->
                 pagosAbierta = false
                 marcar(cadena)
-            }
+            },
+            servicioInicial = pagosServicioInicial
         )
     } else if (ayudaAbierta) {
         PantallaAyuda(modulo = modulo, opciones = opcionesVisibles, onVolver = { ayudaAbierta = false })
@@ -172,7 +176,10 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                 when {
                     pantalla == "transferir" -> transferAbierta = true
                     pantalla == "contactos" -> contactosAbierta = true
-                    pantalla == "pagos" -> pagosAbierta = true
+                    pantalla == "pagos" -> {
+                        pagosServicioInicial = ""
+                        pagosAbierta = true
+                    }
                     pantalla == "perfil" -> perfilAbierto = true
                     pantalla.startsWith("detalle:") -> {
                         val idDetalle = pantalla.removePrefix("detalle:")
@@ -220,10 +227,14 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
             },
             onToque = { tocada ->
                 when {
+                    tocada.id == "consultar-saldo" -> saldoMonedasAbierto = true
                     tocada.pantalla == "transferir" -> transferAbierta = true
                     tocada.pantalla == "perfil" -> perfilAbierto = true
                     tocada.pantalla == "contactos" -> contactosAbierta = true
-                    tocada.pantalla == "pagos" -> pagosAbierta = true
+                    tocada.pantalla == "pagos" -> {
+                        pagosServicioInicial = tocada.inicio ?: ""
+                        pagosAbierta = true
+                    }
                     tocada.pantalla == "compras" -> {
                         comprasInicio = tocada.inicio ?: "raiz"
                         comprasAbierta = true
@@ -371,6 +382,86 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
             },
             dismissButton = {
                 TextButton(onClick = { entradaPara = null }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (saldoMonedasAbierto) {
+        val tarjetaPerfil = remember(modulo.id) { Perfil.leer(context).tarjeta }
+        AlertDialog(
+            onDismissRequest = { saldoMonedasAbierto = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("\uD83D\uDCB0", fontSize = 28.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Consultar saldo",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    if (tarjetaPerfil.isBlank()) {
+                        Text(
+                            "Guarda tu tarjeta en \u201CMi perfil y QR\u201D para la consulta directa.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Text(
+                            "\u00BFEn qu\u00E9 moneda quieres consultar?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(
+                            Triple("1", "CUP", "\uD83C\uDDE8\uD83C\uDDFA"),
+                            Triple("2", "CUC", "\uD83D\uDCB5"),
+                            Triple("3", "USD", "\uD83D\uDCB3")
+                        ).forEach { (num, nombre, emoji) ->
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .clickable(enabled = tarjetaPerfil.isNotBlank()) {
+                                        saldoMonedasAbierto = false
+                                        val directa = TransfermovilUssd.construirSaldo(num, tarjetaPerfil)
+                                        marcar(directa ?: "*444*46#")
+                                    },
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(emoji, fontSize = 22.sp)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(nombre, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { saldoMonedasAbierto = false }) { Text("Cerrar") }
             }
         )
     }

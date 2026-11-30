@@ -235,6 +235,7 @@ object Modulos {
                 descripcion = "Pago de la factura eléctrica.",
                 codigos = listOf("*444*41#"),
                 ocultarCodigos = true,
+                inicio = "electricidad",
                 color = 0xFFF59E0B
             ),
             OpcionMenu(

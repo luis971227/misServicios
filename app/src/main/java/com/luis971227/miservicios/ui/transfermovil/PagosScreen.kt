@@ -50,10 +50,11 @@ import com.luis971227.miservicios.util.TransfermovilUssd
 @Composable
 fun PantallaPagos(
     onVolver: () -> Unit,
-    onPagar: (String) -> Unit
+    onPagar: (String) -> Unit,
+    servicioInicial: String = ""
 ) {
     val context = LocalContext.current
-    var servicio by remember { mutableStateOf("electricidad") }
+    var servicio by remember { mutableStateOf(if (servicioInicial.isBlank()) "electricidad" else servicioInicial) }
     var servicioAbierto by remember { mutableStateOf(false) }
     var contrato by remember { mutableStateOf("") }
     var importe by remember { mutableStateOf("") }
