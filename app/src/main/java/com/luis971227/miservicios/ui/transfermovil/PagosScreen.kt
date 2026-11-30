@@ -57,7 +57,7 @@ fun PantallaPagos(
     var contrato by remember { mutableStateOf("") }
     var importe by remember { mutableStateOf("") }
     var moneda by remember { mutableStateOf("CUP") }
-    var monedaAbierta by remember { mutableStateOf(false) }
+    var monedaAbierto by remember { mutableStateOf(false) }
     var tipoPago by remember { mutableStateOf("total") }
     var tipoAbierto by remember { mutableStateOf(false) }
     var region by remember { mutableStateOf("1") }
@@ -69,7 +69,9 @@ fun PantallaPagos(
     var origenAbierto by remember { mutableStateOf(false) }
     val prefs = remember { context.getSharedPreferences("miservicios", 0) }
     var tarjetasOrigen by remember {
-        mutableStateOf(prefs.getStringSet("tarjetas_origen", emptySet())?.sorted() ?: emptyList())
+        mutableStateOf<List<String>>(
+            prefs.getStringSet("tarjetas_origen", emptySet())?.sorted() ?: emptyList()
+        )
     }
     var mensaje by remember { mutableStateOf<String?>(null) }
 
