@@ -220,6 +220,14 @@ object Modulos {
                 color = 0xFF059669
             ),
             OpcionMenu(
+                id = "pagar-servicios",
+                titulo = "Pagar servicios",
+                emoji = "\ud83e\uddfe",
+                descripcion = "Electricidad, agua, gas y teléfono fijo directo en una cadena: sin menús.",
+                pantalla = "pagos",
+                color = 0xFFD97706
+            ),
+            OpcionMenu(
                 id = "pagar-electricidad",
                 titulo = "Pagar electricidad",
                 emoji = "⚡",

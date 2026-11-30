@@ -96,6 +96,54 @@ object TransfermovilUssd {
         return out.toString()
     }
 
+    fun construirPagoServicio(
+        servicio: String,
+        factura: String,
+        importe: String,
+        moneda: String,
+        tipoPago: String,
+        region: String,
+        origen: String
+    ): String? {
+        return try {
+            val contrato = factura.replace("-", "").trim()
+            val imp = importe.trim().ifBlank { "0" }
+            val origenLimpio = origen.replace("-", "").trim()
+            val monedaNum = when (moneda.uppercase()) {
+                "CUC" -> "2"
+                "USD" -> "3"
+                else -> "1"
+            }
+            if (contrato.isEmpty() || !contrato.all { it.isDigit() } || contrato.length > 19) return null
+            if (!imp.all { it.isDigit() } || imp.length > 19) return null
+            val semilla = Random().nextInt(100)
+            when (servicio) {
+                "electricidad" ->
+                    "*444*41*" + code(contrato + "*0*" + monedaNum, semilla) + "*" + VERSION_TEL + "#"
+                "gas" ->
+                    "*444*67*" + code(contrato + "*0*" + monedaNum, semilla) + "*" + VERSION_TEL + "#"
+                "fijo" ->
+                    "*444*42*" + code(contrato + "*" + imp + "*0*" + monedaNum, semilla) + "*" + VERSION_TEL + "#"
+                "agua" -> {
+                    if (origenLimpio.length < 4 || origenLimpio.length > 19 || !origenLimpio.all { it.isDigit() }) return null
+                    val tipo = if (tipoPago == "parcial") "3" else "1"
+                    val imp2 = if (tipoPago == "parcial") imp else "0"
+                    when (region) {
+                        "2" ->
+                            "*444*51*" + code("2*" + contrato + "*" + imp2 + "*" + tipo + "*" + origenLimpio, semilla) + "*" + VERSION_TEL + "#"
+                        "3" ->
+                            "*444*21*" + code("3*" + contrato + "*" + imp2 + "*" + tipo + "*0*" + origenLimpio, semilla) + "*" + VERSION_TEL + "#"
+                        else ->
+                            "*444*19*" + code("1*" + contrato + "*" + imp2 + "*" + tipo + "*0*" + origenLimpio, semilla) + "*" + VERSION_TEL + "#"
+                    }
+                }
+                else -> null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     fun construirTransferencia(
         banco: String,
         destino: String,
