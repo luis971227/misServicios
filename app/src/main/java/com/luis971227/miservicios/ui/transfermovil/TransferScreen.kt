@@ -88,6 +88,11 @@ fun PantallaTransferir(
         "02" -> "Bandec"
         else -> "Banmet"
     }
+    val colorBanco = when (bancoNombre) {
+        "BPA" -> Color(0xFF016255)
+        "Bandec" -> Color(0xFF7A0000)
+        else -> Color(0xFF87B42D)
+    }
 
     BackHandler { onVolver() }
 
@@ -107,68 +112,40 @@ fun PantallaTransferir(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(Color(0xFFF2F4F7))
             .verticalScroll(rememberScrollState())
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(Modulos.tmv.colorA.toInt()),
-                            Color(Modulos.tmv.colorB.toInt())
-                        )
-                    )
-                )
-                .padding(bottom = 44.dp)
+                .background(colorBanco)
+                .padding(bottom = 14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(150.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .align(Alignment.TopEnd)
-            )
-            Column(modifier = Modifier.padding(start = 8.dp, end = 20.dp, top = 10.dp)) {
-                TextButton(
-                    onClick = onVolver,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                ) {
-                    Text("‹ Volver al menú", fontWeight = FontWeight.SemiBold)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(58.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                    ) { Text("💸", fontSize = 27.sp) }
-                    Column(
-                        modifier = Modifier.padding(start = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            "Transferir efectivo",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        )
-                        Text(
-                            "Llena todo aquí y confirma una vez",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.85f)
-                        )
-                    }
-                }
+            TextButton(
+                onClick = onVolver,
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+            ) {
+                Text("\u2190  Volver", fontWeight = FontWeight.SemiBold)
+            }
+            Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp)) {
+                Text(
+                    "Transferencia entre tarjetas",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Text(
+                    "Banco: " + bancoNombre,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
             }
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .offset(y = (-24).dp),
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             ElevatedCard(
@@ -182,7 +159,7 @@ fun PantallaTransferir(
                     Text(
                         "👤  DESTINATARIO",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colorBanco,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp
                     )
@@ -195,7 +172,7 @@ fun PantallaTransferir(
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(16.dp))
                                     .background(
-                                        if (seleccionada) Color(Modulos.tmv.colorB.toInt()).copy(alpha = 0.10f)
+                                        if (seleccionada) colorBanco.copy(alpha = 0.10f)
                                         else Color.Transparent
                                     )
                                     .clickable {
@@ -209,14 +186,14 @@ fun PantallaTransferir(
                                     modifier = Modifier
                                         .size(40.dp)
                                         .clip(CircleShape)
-                                        .background(Color(Modulos.tmv.colorB.toInt()).copy(alpha = 0.16f)),
+                                        .background(colorBanco.copy(alpha = 0.16f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         if (cuenta.nombre.isNotBlank()) cuenta.nombre.trim().take(1).uppercase()
                                         else "💳",
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color(Modulos.tmv.colorB.toInt())
+                                        color = colorBanco
                                     )
                                 }
                                 Column(
@@ -244,11 +221,11 @@ fun PantallaTransferir(
                                         .clip(CircleShape)
                                         .border(
                                             width = 2.dp,
-                                            color = if (seleccionada) Color(Modulos.tmv.colorB.toInt())
+                                            color = if (seleccionada) colorBanco
                                             else Color(0xFFC6CBD4),
                                             shape = CircleShape
                                         )
-                                        .background(if (seleccionada) Color(Modulos.tmv.colorB.toInt()) else Color.Transparent),
+                                        .background(if (seleccionada) colorBanco else Color.Transparent),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (seleccionada) {
@@ -331,7 +308,7 @@ fun PantallaTransferir(
                     Text(
                         "💳  DETALLES",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colorBanco,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 2.sp
                     )
@@ -345,7 +322,7 @@ fun PantallaTransferir(
                     )
                     FilaChip(
                         titulo = "Moneda:",
-                        opciones = listOf("CUP" to "CUP", "MLC" to "MLC"),
+                        opciones = listOf("CUP" to "CUP", "MLC" to "MLC", "USD" to "USD"),
                         seleccion = moneda,
                         alElegir = { moneda = it }
                     )
@@ -416,7 +393,7 @@ fun PantallaTransferir(
                         Text(
                             "🧾  RESUMEN",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = colorBanco,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 2.sp
                         )
@@ -472,14 +449,14 @@ fun PantallaTransferir(
                 enabled = destino.isNotBlank() && monto.isNotBlank(),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(Modulos.tmv.colorB.toInt())
+                    containerColor = colorBanco
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
             ) {
                 Text(
-                    "📞  Transferir ahora",
+                    "Confirmar transferencia",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -550,7 +527,7 @@ private fun FilaChip(
             val activo = seleccion == valor
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = if (activo) Color(Modulos.tmv.colorB.toInt()) else Color(0xFFEDEFF3),
+                color = if (activo) Color(0xFF1976D2) else Color(0xFFEDEFF3),
                 modifier = Modifier.clickable { alElegir(valor) }
             ) {
                 Text(
