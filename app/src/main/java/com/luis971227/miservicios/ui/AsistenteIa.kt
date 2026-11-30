@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -47,6 +48,9 @@ import com.luis971227.miservicios.data.OpcionMenu
 // tipo: "marcar" -> marca un codigo USSD | "pantalla" -> abre una pantalla de la app
 // valor de pantalla: transferir | contactos | pagos | perfil | detalle:<id-opcion>
 data class AccionChat(val etiqueta: String, val tipo: String, val valor: String)
+
+// Respuesta del cerebro: texto para el chat, acciones propuestas y si debe ejecutarlas sola
+data class RespuestaIa(val texto: String, val acciones: List<AccionChat> = emptyList(), val ejecutar: Boolean = false)
 
 private data class Msg(val mia: Boolean, val texto: String, val acciones: List<AccionChat> = emptyList())
 
@@ -365,18 +369,31 @@ object CerebroIa {
         )
     )
 
+    // Preguntas informativas: se explican, no se ejecutan
+    private fun esPreguntaInfo(q: String): Boolean {
+        val info = listOf(
+            "como ", "como se", "como funciona", "que es", "que significa", "que hace",
+            "por que", "para que", "explica", "dime como", "cuales", "cual es",
+            "donde esta", "se puede", "puedo ", "que pasa", "cuando", "quien"
+        )
+        return info.any { q.contains(it) }
+    }
+
     // ---------- Motor principal ----------
-    fun responder(pregunta: String, modulo: ModuloApp): Pair<String, List<AccionChat>> {
+    fun responder(pregunta: String, modulo: ModuloApp): RespuestaIa {
         val q = normalizar(pregunta)
         val qTok = tokens(q)
-        if (q.isEmpty()) return "Escribeme tu pregunta." to emptyList()
+        if (q.isEmpty()) return RespuestaIa("Escribeme tu pregunta.")
 
         // 1) Codigo USSD escrito directamente -> marcarlo sin mas
         val matchUssd = regexUssd.find(q)
         if (matchUssd != null) {
             val codigo = matchUssd.value
-            return "Listo, marco $codigo. Si el banco abre un menu, el asistente USSD te lo sigue y tu pones el PIN o confirmas." to
-                listOf(AccionChat("Marcar $codigo", "marcar", codigo))
+            return RespuestaIa(
+                "Voy a marcar $codigo. Si el banco abre un menu, el asistente USSD te lo sigue y tu pones el PIN o confirmas.",
+                listOf(AccionChat("Marcar $codigo", "marcar", codigo)),
+                ejecutar = true
+            )
         }
 
         // 2) Respuesta corta con contexto ("si" ejecuta lo propuesto)
@@ -385,11 +402,11 @@ object CerebroIa {
             val etiquetas = acciones.joinToString(", ") { it.etiqueta }
             ultimoId = null
             ultimasAcciones = emptyList()
-            return "Hecho: $etiquetas." to acciones
+            return RespuestaIa("Hecho: $etiquetas.", acciones, ejecutar = true)
         }
         if (esNegativo(q)) {
             olvidar()
-            return "Ok, lo dejamos ahi. \u00bfQuieres preguntarme otra cosa?" to emptyList()
+            return RespuestaIa("Ok, lo dejamos ahi. \u00bfQuieres preguntarme otra cosa?")
         }
 
         // 3) Puntuar intenciones curadas del modulo actual y del otro
@@ -433,10 +450,11 @@ object CerebroIa {
 
         val puntajeIntencion = mejorIntencion?.first ?: 0.0
         if (mejorIntencion != null && puntajeIntencion >= 1.0 && puntajeIntencion >= mejorPuntajeOpcion) {
-            ultimoId = if (mejorIntencion.first >= 2.0) mejorIntencion.second.invoke().first else null
             val (texto, acciones) = mejorIntencion.second.invoke()
+            ultimoId = if (puntajeIntencion >= 2.0) texto else null
             ultimasAcciones = acciones
-            return texto to acciones
+            val auto = acciones.isNotEmpty() && !esPreguntaInfo(q) && !texto.startsWith("Soy el asistente")
+            return RespuestaIa(texto, acciones, auto)
         }
 
         if (mejorOpcion != null && mejorPuntajeOpcion >= 1.0) {
@@ -444,11 +462,12 @@ object CerebroIa {
             val acciones = accionesOpcion(mejorOpcion)
             ultimoId = mejorOpcion.id
             ultimasAcciones = acciones
-            return texto to acciones
+            val auto = acciones.isNotEmpty() && !esPreguntaInfo(q)
+            return RespuestaIa(texto, acciones, auto)
         }
 
         olvidar()
-        return "No estoy seguro de entender del todo. Puedo ayudarte con:\n- Transferir dinero o saldo (dime transferir)\n- Pagar servicios (electricidad, agua, gas, telefono fijo)\n- Ver el saldo de tus tarjetas o de tu movil\n- Guardar y cargar contactos de cuentas\n- Cualquier opcion del menu de " + modulo.titulo + " o del otro modulo\n\nTambien puedes escribirme un codigo USSD (por ejemplo *222#) y lo marco." to emptyList()
+        return RespuestaIa("No estoy seguro de entender del todo. Puedo ayudarte con:\n- Transferir dinero o saldo (dime transferir)\n- Pagar servicios (electricidad, agua, gas, telefono fijo)\n- Ver el saldo de tus tarjetas o de tu movil\n- Guardar y cargar contactos de cuentas\n- Cualquier opcion del menu de " + modulo.titulo + " o del otro modulo\n\nTambien puedes escribirme un codigo USSD (por ejemplo *222#) y lo marco.")
     }
 }
 
@@ -490,8 +509,14 @@ fun PantallaAsistenteIa(
     fun enviar(texto: String) {
         val limpio = texto.trim()
         if (limpio.isEmpty()) return
-        val (respuesta, acciones) = CerebroIa.responder(limpio, modulo)
-        mensajes = mensajes + listOf(Msg(true, limpio), Msg(false, respuesta, acciones))
+        val r = CerebroIa.responder(limpio, modulo)
+        mensajes = mensajes + listOf(Msg(true, limpio), Msg(false, r.texto, r.acciones))
+        if (r.ejecutar) {
+            when (r.acciones.firstOrNull()?.tipo) {
+                "marcar" -> onMarcar(r.acciones.first().valor)
+                "pantalla" -> onAbrirPantalla(r.acciones.first().valor)
+            }
+        }
     }
 
     Column(
@@ -543,14 +568,15 @@ fun PantallaAsistenteIa(
             sugerencias.forEach { s ->
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = Color(modulo.colorA.toInt()),
                     modifier = Modifier.clickable { enviar(s) }
                 ) {
                     Text(
                         s,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
                     )
                 }
             }
@@ -594,9 +620,13 @@ fun PantallaAsistenteIa(
                                     "pantalla" -> onAbrirPantalla(accion.valor)
                                 }
                             },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(modulo.colorA.toInt()),
+                                contentColor = Color.White
+                            ),
                             modifier = Modifier.padding(top = 4.dp)
                         ) {
-                            Text(accion.etiqueta, fontSize = 13.sp)
+                            Text(accion.etiqueta, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -618,6 +648,10 @@ fun PantallaAsistenteIa(
             )
             Button(
                 onClick = { enviar(entrada); entrada = "" },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(modulo.colorA.toInt()),
+                    contentColor = Color.White
+                ),
                 modifier = Modifier.padding(start = 8.dp)
             ) {
                 Text("\u27a4")

@@ -59,6 +59,43 @@ class AsistenteUssd : AccessibilityService() {
 
     private fun intentar() {
         val prefs = getSharedPreferences("miservicios", Context.MODE_PRIVATE)
+
+        // Auto-PIN de autenticacion: si hay un PIN pendiente fresco y el banco pide el PIN,
+        // lo escribe y confirma solo
+        val pinPendiente = prefs.getString("asistente_pin", "") ?: ""
+        if (pinPendiente.isNotBlank() &&
+            System.currentTimeMillis() - prefs.getLong("asistente_pin_ts", 0) < 3 * 60 * 1000
+        ) {
+            val raizPin = rootInActiveWindow
+            if (raizPin != null) {
+                val promptPin = StringBuilder()
+                recolectar(raizPin, promptPin, 0)
+                val textoPin = promptPin.toString()
+                if (textoPin.contains("pin", ignoreCase = true)) {
+                    val campoPin = buscarCampo(raizPin, 0)
+                    if (campoPin != null && campoPin.text.isNullOrBlank()) {
+                        val argumentos = Bundle()
+                        argumentos.putCharSequence(
+                            AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
+                            pinPendiente
+                        )
+                        var hecho = campoPin.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, argumentos)
+                        if (!hecho) {
+                            campoPin.setText(pinPendiente)
+                            hecho = campoPin.text?.toString() == pinPendiente
+                        }
+                        prefs.edit().putString("asistente_pin", "").apply()
+                        if (hecho) {
+                            pulsarBoton()
+                            handler.postDelayed({ pulsarBoton() }, 200)
+                            handler.postDelayed({ pulsarBoton() }, 600)
+                        }
+                        return
+                    }
+                }
+            }
+        }
+
         if (!prefs.getBoolean("asistente_activo", false)) return
         if (System.currentTimeMillis() - prefs.getLong("asistente_ts", 0) > 10 * 60 * 1000) {
             ocultarCortina()

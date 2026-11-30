@@ -12,8 +12,8 @@ android {
         applicationId = "com.luis971227.miservicios"
         minSdk = 24
         targetSdk = 35
-        versionCode = 55
-        versionName = "1.35.0"
+        versionCode = 56
+        versionName = "1.36.0"
     }
 
     signingConfigs {

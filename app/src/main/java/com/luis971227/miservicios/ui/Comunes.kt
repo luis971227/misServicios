@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -307,6 +308,16 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                         textoEntrada.isNotBlank()
                     },
                     onClick = {
+                        if (opcionEntrada.id == "autenticar") {
+                            prefs.edit()
+                                .putString("asistente_pin", textosMulti.getOrElse(0) { "" }.trim())
+                                .putLong("asistente_pin_ts", System.currentTimeMillis())
+                                .apply()
+                            entradaPara = null
+                            marcar("*444*40*03#")
+                            guardarAutenticado(true)
+                            return@TextButton
+                        }
                         var codigo = opcionEntrada.plantilla ?: "{0}"
                         if (opcionEntrada.entradas.isNotEmpty()) {
                             textosMulti.forEachIndexed { i, valor ->
@@ -318,7 +329,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                         entradaPara = null
                         marcar(codigo)
                     }
-                ) { Text("Marcar") }
+                ) { Text(if (opcionEntrada.id == "autenticar") "Autenticar" else "Marcar") }
             },
             dismissButton = {
                 TextButton(onClick = { entradaPara = null }) { Text("Cancelar") }
@@ -373,18 +384,44 @@ private fun MenuModulo(
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            listOf("01" to "BPA", "02" to "Bandec", "03" to "Banmet").forEach { (codigo, nombre) ->
+                            listOf(
+                                Triple("01", "BPA", "Banco de Crédito"),
+                                Triple("02", "Bandec", "Banco de Desarrollo"),
+                                Triple("03", "Banmet", "Metropolitano")
+                            ).forEach { (codigo, nombre, completo) ->
+                                val elegido = bancoTmv == codigo
                                 Surface(
                                     shape = RoundedCornerShape(14.dp),
-                                    color = if (bancoTmv == codigo) Color(Modulos.tmv.colorB.toInt()) else Color(0xFFEDEFF3),
-                                    modifier = Modifier.clickable { onBanco(codigo) }
+                                    color = if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    border = if (elegido) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { onBanco(codigo) }
                                 ) {
-                                    Text(
-                                        nombre,
-                                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (bancoTmv == codigo) Color.White else Color(0xFF444B54)
-                                    )
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 10.dp, horizontal = 4.dp)
+                                    ) {
+                                        Text(
+                                            if (elegido) "\u2713" else codigo,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 12.sp,
+                                            color = if (elegido) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            nombre,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (elegido) Color.White else MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            completo,
+                                            fontSize = 10.sp,
+                                            maxLines = 1,
+                                            color = if (elegido) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -550,39 +587,39 @@ private fun MenuModulo(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .weight(1f)
                         .clickable { onAsistente() }
                 ) {
                     Text(
-                        "\ud83e\udd16 Asistente IA",
+                        "\ud83e\udd16  Asistente IA",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp, horizontal = 8.dp),
+                            .padding(vertical = 10.dp, horizontal = 8.dp),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = Color.White
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier
                         .weight(1f)
                         .clickable { onAyuda() }
                 ) {
                     Text(
-                        "\u2753 Ayuda",
+                        "\u2753  Ayuda",
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 6.dp, horizontal = 8.dp),
+                            .padding(vertical = 10.dp, horizontal = 8.dp),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
-                        color = MaterialTheme.colorScheme.primary
+                        color = Color.White
                     )
                 }
             }

@@ -188,6 +188,7 @@ object Modulos {
                 descripcion = "Solo necesitas tu PIN de Transfermóvil. No es el PIN de la tarjeta ni de Telebanca.",
                 codigos = listOf("*444*40*03#"),
                 ocultarCodigos = true,
+                entradas = listOf("PIN de Transferm\u00f3vil (4 d\u00edgitos)"),
                 pasos = listOf(
                     "Toca Autenticarse y se marca el código solo",
                     "Cuando el sistema lo pida, escribe tu PIN de Transfermóvil",
