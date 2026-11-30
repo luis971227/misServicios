@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,12 +31,13 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.runtime.Composable
@@ -242,6 +242,17 @@ fun PantallaTransferir(
                             label = { Text("Tarjeta o Cuenta del destinatario") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
+                            trailingIcon = {
+                                if (cuentas.isNotEmpty()) {
+                                    IconButton(onClick = { cuentasAbiertas = !cuentasAbiertas }) {
+                                        Icon(
+                                            Icons.Outlined.ArrowDropDown,
+                                            contentDescription = "Elegir un contacto guardado",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .onFocusChanged { if (it.isFocused) cuentasAbiertas = true }
@@ -275,36 +286,6 @@ fun PantallaTransferir(
                                         )
                                     }
                                 )
-                            }
-                        }
-                    }
-                    // Contactos guardados: toca uno y se carga sin teclear
-                    if (cuentas.isNotEmpty()) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                        ) {
-                            cuentas.take(6).forEach { cuenta ->
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                                    modifier = Modifier.clickable {
-                                        destino = cuenta.numero
-                                        telefono = cuenta.telefono
-                                        nombre = cuenta.nombre
-                                        cuentasAbiertas = false
-                                    }
-                                ) {
-                                    Text(
-                                        if (cuenta.nombre.isNotBlank()) cuenta.nombre
-                                        else "\u2022\u2022\u2022\u2022 " + cuenta.numero.takeLast(4),
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
                             }
                         }
                     }
