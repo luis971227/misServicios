@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -30,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -126,27 +127,31 @@ fun PantallaTransferir(
                 .statusBarsPadding()
                 .padding(start = 4.dp, end = 20.dp, bottom = 16.dp)
         ) {
-            Column {
-                TextButton(
-                    onClick = onVolver,
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                    modifier = Modifier.padding(start = 8.dp)
-                ) {
-                    Text("\u2190  Volver", fontWeight = FontWeight.SemiBold)
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Transferencia entre tarjetas",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    "\u2190",
                     color = Color.White,
-                    modifier = Modifier.padding(start = 12.dp)
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onVolver() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
-                Text(
-                    "Banco: " + bancoNombre,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier.padding(start = 12.dp, top = 2.dp)
-                )
+                Column(modifier = Modifier.padding(start = 4.dp)) {
+                    Text(
+                        "Transferencia entre tarjetas",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Text(
+                        "Banco: " + bancoNombre,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.9f),
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
             }
         }
 
@@ -275,7 +280,7 @@ fun PantallaTransferir(
                                 tipoOrigen == "insertar" && nuevaOrigen.replace("-", "").trim().length in 4..19 ->
                                     "\u2022\u2022\u2022\u2022 " + nuevaOrigen.replace("-", "").trim().takeLast(4)
                                 tipoOrigen == "insertar" -> "Insertar mi cuenta"
-                                else -> "No seleccionada"
+                                else -> ""
                             },
                             onValueChange = { },
                             readOnly = true,
@@ -293,14 +298,6 @@ fun PantallaTransferir(
                             expanded = origenAbierto,
                             onDismissRequest = { origenAbierto = false }
                         ) {
-                            DropdownMenuItem(
-                                text = { Text("Transferencia normal (sin origen)") },
-                                onClick = {
-                                    tipoOrigen = "ninguna"
-                                    cuentaMis = ""
-                                    origenAbierto = false
-                                }
-                            )
                             DropdownMenuItem(
                                 text = { Text("Cuenta CUP") },
                                 onClick = {
@@ -439,6 +436,10 @@ fun PantallaTransferir(
             // Botón Aceptar, como btn_aceptar de la app oficial (valida al pulsar)
             Button(
                 onClick = {
+                    if (tipoOrigen == "ninguna") {
+                        mensaje = "Selecciona una opción en Cuenta de origen"
+                        return@Button
+                    }
                     val numero = destino.trim().replace("-", "")
                     destino = numero
                     if (numero.isEmpty()) {

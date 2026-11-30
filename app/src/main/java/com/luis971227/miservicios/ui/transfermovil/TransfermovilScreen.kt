@@ -5,6 +5,6 @@ import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.ui.PantallaModulo
 
 @Composable
-fun TransfermovilScreen() {
-    PantallaModulo(Modulos.tmv)
+fun TransfermovilScreen(onPantallaAbierta: (Boolean) -> Unit = {}) {
+    PantallaModulo(Modulos.tmv, onPantallaAbierta)
 }

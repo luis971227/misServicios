@@ -5,6 +5,6 @@ import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.ui.PantallaModulo
 
 @Composable
-fun EtecsaScreen() {
-    PantallaModulo(Modulos.etecsa)
+fun EtecsaScreen(onPantallaAbierta: (Boolean) -> Unit = {}) {
+    PantallaModulo(Modulos.etecsa, onPantallaAbierta)
 }

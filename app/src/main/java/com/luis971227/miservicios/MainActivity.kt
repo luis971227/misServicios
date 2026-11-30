@@ -78,6 +78,7 @@ fun App() {
         return
     }
     var pestana by remember { mutableStateOf("etecsa") }
+    var pantallaAbierta by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var actualizacion by remember { mutableStateOf<Actualizaciones.VersionRemota?>(null) }
     var descargando by remember { mutableStateOf(false) }
@@ -204,21 +205,23 @@ fun App() {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                PESTANAS.forEach { p ->
-                    NavigationBarItem(
-                        selected = pestana == p.id,
-                        onClick = { pestana = p.id },
-                        icon = { Text(p.emoji) },
-                        label = { Text(p.titulo) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                            unselectedIconColor = Color(0xFF6B7280),
-                            unselectedTextColor = Color(0xFF6B7280),
-                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+            if (!pantallaAbierta) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    PESTANAS.forEach { p ->
+                        NavigationBarItem(
+                            selected = pestana == p.id,
+                            onClick = { pestana = p.id },
+                            icon = { Text(p.emoji) },
+                            label = { Text(p.titulo) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                unselectedIconColor = Color(0xFF6B7280),
+                                unselectedTextColor = Color(0xFF6B7280),
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -229,8 +232,8 @@ fun App() {
                 .padding(padding)
         ) {
             when (pestana) {
-                "tmv" -> TransfermovilScreen()
-                else -> EtecsaScreen()
+                "tmv" -> TransfermovilScreen(onPantallaAbierta = { pantallaAbierta = it })
+                else -> EtecsaScreen(onPantallaAbierta = { pantallaAbierta = it })
             }
         }
     }
