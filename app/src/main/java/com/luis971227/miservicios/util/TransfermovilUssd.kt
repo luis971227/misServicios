@@ -113,7 +113,11 @@ object TransfermovilUssd {
             if (destinoLimpio.isEmpty() || montoLimpio.isEmpty()) return null
             if (!destinoLimpio.all { it.isDigit() } || !montoLimpio.all { it.isDigit() }) return null
             if (destinoLimpio.length > 19 || montoLimpio.length > 19 || tel.length > 19) return null
-            val usaOrigen = origenLimpio.length >= 4 && origenLimpio.length <= 19 && origenLimpio.all { it.isDigit() }
+            val esMonedaOrigen = origenLimpio.startsWith("moneda:")
+            val monedaOrigen = if (esMonedaOrigen) origenLimpio.removePrefix("moneda:") else ""
+            val tarjetaOrigen = if (esMonedaOrigen) "0000" else origenLimpio
+            val usaOrigen = (esMonedaOrigen && (monedaOrigen == "1" || monedaOrigen == "2" || monedaOrigen == "3")) ||
+                (tarjetaOrigen.length >= 4 && tarjetaOrigen.length <= 19 && tarjetaOrigen.all { it.isDigit() })
             val monedaNum = when (moneda.uppercase()) {
                 "MLC" -> "2"
                 "USD" -> "3"
@@ -123,7 +127,8 @@ object TransfermovilUssd {
             val semilla = Random().nextInt(100)
             val payload = when {
                 usaOrigen ->
-                    destinoLimpio + "*" + montoLimpio + "*" + monedaNum + "*0*" + origenLimpio + "*" +
+                    destinoLimpio + "*" + montoLimpio + "*" + monedaNum + "*" +
+                        (if (esMonedaOrigen) monedaOrigen else "0") + "*" + tarjetaOrigen + "*" +
                         (if (tel.length == 8) tel else "0000") + "*0*" + msg + "*0"
                 banco == "01" || banco == "03" ->
                     destinoLimpio + "*" + montoLimpio + "*" + monedaNum + "*" +

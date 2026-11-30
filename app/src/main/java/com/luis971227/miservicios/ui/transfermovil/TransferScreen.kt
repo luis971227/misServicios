@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.luis971227.miservicios.data.CuentaGuardada
 import com.luis971227.miservicios.data.Cuentas
+import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.data.Perfil
 import com.luis971227.miservicios.util.AsistenteUssd
 
@@ -85,11 +87,7 @@ fun PantallaTransferir(
         "02" -> "Bandec"
         else -> "Banmet"
     }
-    val colorBanco = when (bancoNombre) {
-        "BPA" -> Color(0xFF016255)
-        "Bandec" -> Color(0xFF7A0000)
-        else -> Color(0xFF87B42D)
-    }
+    val colorAccion = Color(Modulos.tmv.colorB.toInt())
 
     BackHandler { onVolver() }
 
@@ -115,7 +113,14 @@ fun PantallaTransferir(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colorBanco)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(Modulos.tmv.colorA.toInt()),
+                            Color(Modulos.tmv.colorB.toInt())
+                        )
+                    )
+                )
                 .padding(bottom = 14.dp)
         ) {
             TextButton(
@@ -256,7 +261,13 @@ fun PantallaTransferir(
                     // 6. Cuenta de origen (opcional, desplegable)
                     Box {
                         OutlinedTextField(
-                            value = if (origen == "auto") "Del banco" else "\u2022\u2022\u2022\u2022 " + origen.takeLast(4),
+                            value = when {
+                                origen == "auto" -> "Del banco"
+                                origen == "moneda:1" -> "Cuenta CUP"
+                                origen == "moneda:2" -> "Cuenta CUC"
+                                origen == "moneda:3" -> "Cuenta USD"
+                                else -> "\u2022\u2022\u2022\u2022 " + origen.takeLast(4)
+                            },
                             onValueChange = { },
                             readOnly = true,
                             label = { Text("Cuenta de origen (opcional)") },
@@ -280,6 +291,20 @@ fun PantallaTransferir(
                                     origenAbierto = false
                                 }
                             )
+                            DropdownMenuItem(
+                                text = { Text("Cuenta CUP") },
+                                onClick = {
+                                    origen = "moneda:1"
+                                    origenAbierto = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Cuenta USD") },
+                                onClick = {
+                                    origen = "moneda:3"
+                                    origenAbierto = false
+                                }
+                            )
                             tarjetasOrigen.forEach { tarjeta ->
                                 DropdownMenuItem(
                                     text = { Text("\u2022\u2022\u2022\u2022 " + tarjeta.takeLast(4)) },
@@ -290,7 +315,7 @@ fun PantallaTransferir(
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("\uff0b Añadir nueva tarjeta…") },
+                                text = { Text("\uff0b Insertar mi cuenta") },
                                 onClick = {
                                     anadiendoOrigen = true
                                     origenAbierto = false
@@ -409,14 +434,21 @@ fun PantallaTransferir(
                         "Monto: " + monto.trim() + " " + moneda,
                         "Banco: " + bancoNombre
                     )
-                    if (origen != "auto") partes.add("Desde: \u2022\u2022\u2022\u2022 " + origen.takeLast(4))
+                    if (origen != "auto") partes.add(
+                        when {
+                            origen == "moneda:1" -> "Desde: Cuenta CUP"
+                            origen == "moneda:2" -> "Desde: Cuenta CUC"
+                            origen == "moneda:3" -> "Desde: Cuenta USD"
+                            else -> "Desde: \u2022\u2022\u2022\u2022 " + origen.takeLast(4)
+                        }
+                    )
                     if (telefono.isNotBlank()) partes.add("Teléfono: " + telefono.trim())
                     if (concepto.isNotBlank()) partes.add("Mensaje: " + concepto.trim())
                     onTransferir(numero, partes.joinToString(" \u00b7 "))
                 },
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = colorBanco
+                    containerColor = colorAccion
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
