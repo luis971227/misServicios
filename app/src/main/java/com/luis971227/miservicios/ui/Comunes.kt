@@ -158,11 +158,15 @@ fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {})
             },
             onAbrirPantalla = { pantalla ->
                 asistenteAbierta = false
-                when (pantalla) {
-                    "transferir" -> transferAbierta = true
-                    "contactos" -> contactosAbierta = true
-                    "pagos" -> pagosAbierta = true
-                    "perfil" -> perfilAbierto = true
+                when {
+                    pantalla == "transferir" -> transferAbierta = true
+                    pantalla == "contactos" -> contactosAbierta = true
+                    pantalla == "pagos" -> pagosAbierta = true
+                    pantalla == "perfil" -> perfilAbierto = true
+                    pantalla.startsWith("detalle:") -> {
+                        val idDetalle = pantalla.removePrefix("detalle:")
+                        abierta = modulo.opciones.firstOrNull { it.id == idDetalle }
+                    }
                 }
             }
         )
