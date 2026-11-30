@@ -349,6 +349,8 @@ fun PantallaPerfil(onVolver: () -> Unit) {
     escaneado?.let { datos ->
         AlertDialog(
             onDismissRequest = { escaneado = null },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("✅ QR escaneado") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

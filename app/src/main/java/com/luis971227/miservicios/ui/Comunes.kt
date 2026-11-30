@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -125,7 +126,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     fun ajustarBanco(codigo: String): String {
         if (modulo.id != "tmv") return codigo
         return codigo
-            .replace(Regex("(\\*444\\*40\\*)\\d{2}"), "${'$'}1" + bancoTmv)
+            .replace(Regex("(\\*444\\*40\\*)\\d{2}#"), "${'$'}1" + bancoTmv + "#")
             .replace(Regex("(\\*444\\*49\\*)\\d{2}"), "${'$'}1" + bancoTmv)
     }
     fun marcar(codigo: String) {
@@ -269,7 +270,15 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     entradaPara?.let { opcionEntrada ->
         AlertDialog(
             onDismissRequest = { entradaPara = null },
-            title = { Text(opcionEntrada.emoji + " " + opcionEntrada.titulo) },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    opcionEntrada.emoji + "  " + opcionEntrada.titulo,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
             text = {
                 if (opcionEntrada.entradas.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -309,12 +318,14 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                     },
                     onClick = {
                         if (opcionEntrada.id == "autenticar") {
+                            val pinAuth = textosMulti.getOrElse(0) { "" }.trim()
                             prefs.edit()
-                                .putString("asistente_pin", textosMulti.getOrElse(0) { "" }.trim())
+                                .putString("asistente_pin", pinAuth)
                                 .putLong("asistente_pin_ts", System.currentTimeMillis())
                                 .apply()
                             entradaPara = null
-                            marcar("*444*40*03#")
+                            val directa = TransfermovilUssd.construirAutenticacion(bancoTmv, pinAuth)
+                            marcar(directa ?: "*444*40*03#")
                             guardarAutenticado(true)
                             return@TextButton
                         }
@@ -357,7 +368,7 @@ private fun MenuModulo(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        CabeceraModulo(modulo)
+        CabeceraModulo(modulo, onAyuda)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -583,46 +594,6 @@ private fun MenuModulo(
                     }
                 }
             }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onAsistente() }
-                ) {
-                    Text(
-                        "\ud83e\udd16  Asistente IA",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp, horizontal = 8.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = Color.White
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onAyuda() }
-                ) {
-                    Text(
-                        "\u2753  Ayuda",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp, horizontal = 8.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = Color.White
-                    )
-                }
-            }
             opciones.forEach { opcion ->
                 TarjetaOpcion(opcion = opcion, onToque = onToque, onVerPasos = onVerPasos)
             }
@@ -644,7 +615,7 @@ private fun MenuModulo(
 }
 
 @Composable
-private fun CabeceraModulo(modulo: ModuloApp) {
+private fun CabeceraModulo(modulo: ModuloApp, onAyuda: () -> Unit = {}) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -669,6 +640,19 @@ private fun CabeceraModulo(modulo: ModuloApp) {
                 .background(Color.White.copy(alpha = 0.08f))
                 .align(Alignment.BottomStart)
         )
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 8.dp, end = 16.dp)
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.22f))
+                .clickable { onAyuda() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("\u2753", fontSize = 18.sp, color = Color.White)
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 42.dp)

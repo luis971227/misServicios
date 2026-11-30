@@ -193,4 +193,19 @@ object TransfermovilUssd {
             null
         }
     }
+
+    // Autenticacion directa como la app oficial: *444*40*E(<banco>*<PIN>)*<version>#
+    // Con el PIN dentro de la cadena el banco autentica sin preguntar nada
+    fun construirAutenticacion(banco: String, pin: String): String? {
+        return try {
+            val bancoLimpio = banco.trim()
+            val pinLimpio = pin.trim()
+            if (bancoLimpio.length != 2 || !bancoLimpio.all { it.isDigit() }) return null
+            if (pinLimpio.length != 4 || !pinLimpio.all { it.isDigit() }) return null
+            val semilla = Random().nextInt(100)
+            "*444*40*" + code(bancoLimpio + "*" + pinLimpio, semilla) + "*" + VERSION_TEL + "#"
+        } catch (e: Exception) {
+            null
+        }
+    }
 }

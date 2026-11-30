@@ -120,6 +120,8 @@ fun App() {
     actualizacion?.let { remota ->
         AlertDialog(
             onDismissRequest = { if (!descargando) actualizacion = null },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("⬆️ Nueva versión " + remota.version) },
             text = {
                 Column {

@@ -670,6 +670,8 @@ fun PantallaTransferir(
         val misDatos = Perfil.leer(context)
         AlertDialog(
             onDismissRequest = { mostrarMiQr = false },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("🔳 Mi QR de transferencia") },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
