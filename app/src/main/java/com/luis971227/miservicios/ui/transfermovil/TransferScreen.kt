@@ -369,72 +369,8 @@ fun PantallaTransferir(
                             )
                         }
                     }
-                    // Vista previa de la tarjeta del destinatario
-                    if (destino.isNotBlank()) {
-                        val digitosDest = destino.replace("-", "").filter { it.isDigit() }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(104.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(Color(0xFF00564B), Color(0xFF00BFA5))
-                                    )
-                                )
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 8.dp, end = 12.dp)
-                                    .size(64.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.10f))
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(start = 10.dp, bottom = 6.dp)
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.10f))
-                            )
-                            Column(Modifier.padding(16.dp)) {
-                                Text(
-                                    "TARJETA DEL DESTINATARIO",
-                                    fontSize = 10.sp,
-                                    letterSpacing = 2.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White.copy(alpha = 0.75f)
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    digitosDest.chunked(4).joinToString("  "),
-                                    fontFamily = FontFamily.Monospace,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                    color = Color.White
-                                )
-                                if (nombre.isNotBlank()) {
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        nombre,
-                                        fontSize = 13.sp,
-                                        color = Color.White.copy(alpha = 0.9f)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    // Guardar la cuenta con el nombre que escribas
-                    if (destino.isNotBlank() && cuentas.none { it.numero == destino.trim() }) {
-                        OutlinedTextField(
-                            value = nombre,
-                            onValueChange = { nombre = it },
-                            label = { Text("Nombre (para guardarla)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    // Guardar la cuenta con el nombre que escribas (solo si marcas guardar)
+                    if (destino.isNotBlank() && cuentas.none { it.numero == destino.trim().replace("-", "") }) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -446,6 +382,15 @@ fun PantallaTransferir(
                                 "Guardar esta cuenta",
                                 modifier = Modifier.padding(start = 10.dp),
                                 style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                        if (guardarNueva) {
+                            OutlinedTextField(
+                                value = nombre,
+                                onValueChange = { nombre = it },
+                                label = { Text("Nombre (para guardarla)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }

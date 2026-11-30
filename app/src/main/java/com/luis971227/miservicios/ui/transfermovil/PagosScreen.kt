@@ -461,3 +461,136 @@ fun PantallaPagos(
         }
     }
 }
+
+@Composable
+fun PantallaPagoElectricidad(
+    onVolver: () -> Unit,
+    onPagar: (String) -> Unit
+) {
+    var contrato by remember { mutableStateOf("") }
+    var moneda by remember { mutableStateOf("CUP") }
+    var monedaAbierto by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf<String?>(null) }
+
+    BackHandler { onVolver() }
+
+    val colorAccion = Color(Modulos.tmv.colorB.toInt())
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        // Header
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(Modulos.tmv.colorA.toInt()),
+                            Color(Modulos.tmv.colorB.toInt())
+                        )
+                    )
+                )
+                .statusBarsPadding()
+                .padding(start = 4.dp, end = 20.dp, bottom = 16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable { onVolver() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("\u2190", color = Color.White, fontSize = 22.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Pagar electricidad", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Pago directo de tu factura", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Spacer(Modifier.height(4.dp))
+
+            ElevatedCard(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Datos de la factura",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    OutlinedTextField(
+                        value = contrato,
+                        onValueChange = { contrato = it },
+                        label = { Text("N\u00famero del contrato (id de la factura)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Box {
+                        OutlinedTextField(
+                            value = moneda,
+                            onValueChange = { },
+                            readOnly = true,
+                            label = { Text("Tipo de moneda", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            trailingIcon = { Text("\u25be") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { monedaAbierto = true }
+                        )
+                        DropdownMenu(
+                            expanded = monedaAbierto,
+                            onDismissRequest = { monedaAbierto = false }
+                        ) {
+                            listOf("CUP", "CUC", "USD").forEach { t ->
+                                DropdownMenuItem(text = { Text(t) }, onClick = {
+                                    moneda = t
+                                    monedaAbierto = false
+                                })
+                            }
+                        }
+                    }
+                    mensaje?.let {
+                        Text(it, color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
+            Button(
+                onClick = {
+                    val cadena = TransfermovilUssd.construirPagoServicio(
+                        "electricidad", contrato, "", moneda, "total", "1", ""
+                    )
+                    if (cadena == null) {
+                        mensaje = "Escribe un n\u00famero de contrato v\u00e1lido (solo d\u00edgitos)"
+                    } else {
+                        onPagar(cadena)
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colorAccion)
+            ) {
+                Text("\u26a1 Pagar ahora", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+}

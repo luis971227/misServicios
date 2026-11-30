@@ -69,6 +69,7 @@ import com.luis971227.miservicios.marcarCodigo
 import com.luis971227.miservicios.ui.etecsa.PantallaCompras
 import com.luis971227.miservicios.ui.transfermovil.PantallaContactos
 import com.luis971227.miservicios.ui.transfermovil.PantallaPagos
+import com.luis971227.miservicios.ui.transfermovil.PantallaPagoElectricidad
 import com.luis971227.miservicios.data.Perfil
 import com.luis971227.miservicios.ui.transfermovil.PantallaPerfil
 import com.luis971227.miservicios.util.TransfermovilUssd
@@ -152,14 +153,24 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     } else if (contactosAbierta) {
         PantallaContactos(onVolver = { contactosAbierta = false })
     } else if (pagosAbierta) {
-        PantallaPagos(
-            onVolver = { pagosAbierta = false },
-            onPagar = { cadena ->
-                pagosAbierta = false
-                marcar(cadena)
-            },
-            servicioInicial = pagosServicioInicial
-        )
+        if (pagosServicioInicial == "electricidad") {
+            PantallaPagoElectricidad(
+                onVolver = { pagosAbierta = false },
+                onPagar = { cadena ->
+                    pagosAbierta = false
+                    marcar(cadena)
+                }
+            )
+        } else {
+            PantallaPagos(
+                onVolver = { pagosAbierta = false },
+                onPagar = { cadena ->
+                    pagosAbierta = false
+                    marcar(cadena)
+                },
+                servicioInicial = pagosServicioInicial
+            )
+        }
     } else if (ayudaAbierta) {
         PantallaAyuda(modulo = modulo, opciones = opcionesVisibles, onVolver = { ayudaAbierta = false })
     } else if (asistenteAbierta) {
@@ -390,9 +401,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
         val tarjetaPerfil = remember(modulo.id) {
             Perfil.leer(context).tarjeta.replace("-", "").replace(" ", "")
         }
-        var saldoTarjeta by remember { mutableStateOf(tarjetaPerfil) }
-        val digitosSaldo = saldoTarjeta.replace("-", "").replace(" ", "").take(16)
-        val tarjetaValida = digitosSaldo.length == 16 && digitosSaldo.all { it.isDigit() }
+        val tarjetaValida = tarjetaPerfil.length == 16 && tarjetaPerfil.all { it.isDigit() }
         AlertDialog(
             onDismissRequest = { saldoMonedasAbierto = false },
             shape = RoundedCornerShape(28.dp),
@@ -423,26 +432,11 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Desde la tarjeta \u2022\u2022\u2022\u2022 " + digitosSaldo.takeLast(4),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     } else {
                         Text(
-                            "Escribe tu tarjeta (16 d\u00EDgitos) para la consulta directa; se guarda para las pr\u00F3ximas veces.",
+                            "Guarda tu tarjeta en \u201CMi perfil y QR\u201D para la consulta directa.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = saldoTarjeta,
-                            onValueChange = { saldoTarjeta = it },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                     Spacer(Modifier.height(16.dp))
@@ -458,10 +452,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                                     .clip(RoundedCornerShape(18.dp))
                                     .clickable(enabled = tarjetaValida) {
                                         saldoMonedasAbierto = false
-                                        if (digitosSaldo != tarjetaPerfil) {
-                                            Perfil.guardar(context, Perfil.leer(context).copy(tarjeta = digitosSaldo))
-                                        }
-                                        val directa = TransfermovilUssd.construirSaldo(num, digitosSaldo)
+                                        val directa = TransfermovilUssd.construirSaldo(num, tarjetaPerfil)
                                         marcar(directa ?: "*444*46#")
                                     },
                                 shape = RoundedCornerShape(18.dp),
@@ -483,14 +474,6 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                                 }
                             }
                         }
-                    }
-                    if (!tarjetaValida) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "Escribe la tarjeta completa para activar las monedas",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             },
