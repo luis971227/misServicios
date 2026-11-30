@@ -1,34 +1,33 @@
 package com.luis971227.miservicios.ui.transfermovil
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,13 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,7 +48,6 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import com.luis971227.miservicios.data.CuentaGuardada
 import com.luis971227.miservicios.data.Cuentas
-import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.data.Perfil
 import com.luis971227.miservicios.util.AsistenteUssd
 
@@ -64,16 +59,18 @@ fun PantallaTransferir(
     val context = LocalContext.current
     var cuentas by remember { mutableStateOf(Cuentas.listar(context)) }
     var destino by remember { mutableStateOf("") }
-    var nombre by remember { mutableStateOf("") }
     var telefono by remember { mutableStateOf("") }
     var monto by remember { mutableStateOf("") }
     var moneda by remember { mutableStateOf("CUP") }
     var tipoTransfer by remember { mutableStateOf("terceros") }
     var concepto by remember { mutableStateOf("") }
-    var guardarNueva by remember { mutableStateOf(true) }
     var mensaje by remember { mutableStateOf<String?>(null) }
     var origen by remember { mutableStateOf("auto") }
     var nuevaOrigen by remember { mutableStateOf("") }
+    var anadiendoOrigen by remember { mutableStateOf(false) }
+    var monedaAbierta by remember { mutableStateOf(false) }
+    var origenAbierto by remember { mutableStateOf(false) }
+    var cuentasAbiertas by remember { mutableStateOf(false) }
     var tarjetasOrigen by remember {
         mutableStateOf<List<String>>(
             context.getSharedPreferences("miservicios", android.content.Context.MODE_PRIVATE)
@@ -100,7 +97,6 @@ fun PantallaTransferir(
         val texto = resultado.contents ?: return@rememberLauncherForActivityResult
         val datos = Perfil.parsearQr(texto)
         if (datos != null) {
-            nombre = datos.nombre
             destino = datos.tarjeta.ifBlank { datos.telefono }
             telefono = datos.telefono
             mensaje = null
@@ -115,6 +111,7 @@ fun PantallaTransferir(
             .background(Color(0xFFF2F4F7))
             .verticalScroll(rememberScrollState())
     ) {
+        // Barra superior con el color del banco, como la app oficial
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -149,125 +146,97 @@ fun PantallaTransferir(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             ElevatedCard(
-                shape = RoundedCornerShape(24.dp),
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        "👤  DESTINATARIO",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorBanco,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp
-                    )
-                    if (cuentas.isNotEmpty()) {
-                        cuentas.forEach { cuenta ->
-                            val seleccionada = destino == cuenta.numero
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(
-                                        if (seleccionada) colorBanco.copy(alpha = 0.10f)
-                                        else Color.Transparent
-                                    )
-                                    .clickable {
-                                        destino = cuenta.numero
-                                        nombre = cuenta.nombre
-                                        telefono = cuenta.telefono
-                                    }
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(colorBanco.copy(alpha = 0.16f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        if (cuenta.nombre.isNotBlank()) cuenta.nombre.trim().take(1).uppercase()
-                                        else "💳",
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = colorBanco
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier
-                                        .padding(start = 12.dp)
-                                        .weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(1.dp)
-                                ) {
-                                    if (cuenta.nombre.isNotBlank()) {
+                    // 1. Cuenta del destinatario (16 dígitos) con autocompletado de cuentas guardadas
+                    Box {
+                        OutlinedTextField(
+                            value = destino,
+                            onValueChange = { destino = it },
+                            label = { Text("Tarjeta o Cuenta del destinatario") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { if (it.isFocused) cuentasAbiertas = true }
+                        )
+                        DropdownMenu(
+                            expanded = cuentasAbiertas && cuentas.isNotEmpty(),
+                            onDismissRequest = { cuentasAbiertas = false }
+                        ) {
+                            cuentas.forEach { cuenta ->
+                                DropdownMenuItem(
+                                    text = {
                                         Text(
-                                            cuenta.nombre,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.Bold
+                                            if (cuenta.nombre.isNotBlank()) cuenta.nombre + "  \u00b7  " + cuenta.numero
+                                            else cuenta.numero
+                                        )
+                                    },
+                                    onClick = {
+                                        destino = cuenta.numero
+                                        telefono = cuenta.telefono
+                                        cuentasAbiertas = false
+                                    },
+                                    trailingIcon = {
+                                        Text(
+                                            "\u2715",
+                                            color = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.clickable {
+                                                Cuentas.eliminar(context, cuenta.numero)
+                                                cuentas = Cuentas.listar(context)
+                                            }
                                         )
                                     }
-                                    Text(
-                                        cuenta.numero,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .border(
-                                            width = 2.dp,
-                                            color = if (seleccionada) colorBanco
-                                            else Color(0xFFC6CBD4),
-                                            shape = CircleShape
-                                        )
-                                        .background(if (seleccionada) colorBanco else Color.Transparent),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (seleccionada) {
-                                        Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                                TextButton(onClick = {
-                                    Cuentas.eliminar(context, cuenta.numero)
-                                    cuentas = Cuentas.listar(context)
-                                }) { Text("🗑️") }
+                                )
                             }
                         }
                     }
+                    // 2. Monto
                     OutlinedTextField(
-                        value = destino,
-                        onValueChange = { destino = it },
-                        label = { Text("Tarjeta o teléfono del destinatario") },
+                        value = monto,
+                        onValueChange = { monto = it },
+                        label = { Text("Indique el monto a transferir") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (destino.isNotBlank() && cuentas.none { it.numero == destino.trim() }) {
+                    // 3. Tipo de moneda (desplegable como el spinner oficial: CUP / CUC / USD)
+                    Box {
                         OutlinedTextField(
-                            value = nombre,
-                            onValueChange = { nombre = it },
-                            label = { Text("Nombre (para guardarla)") },
+                            value = moneda,
+                            onValueChange = { },
+                            readOnly = true,
+                            label = { Text("Tipo de moneda") },
+                            trailingIcon = { Text("\u25be") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { guardarNueva = !guardarNueva }
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .clickable { monedaAbierta = true }
+                        )
+                        DropdownMenu(
+                            expanded = monedaAbierta,
+                            onDismissRequest = { monedaAbierta = false }
                         ) {
-                            Text(if (guardarNueva) "☑️" else "⬜", fontSize = 18.sp)
-                            Text(
-                                "Guardar esta cuenta",
-                                modifier = Modifier.padding(start = 10.dp),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                            listOf("CUP", "CUC", "USD").forEach { opcion ->
+                                DropdownMenuItem(
+                                    text = { Text(opcion) },
+                                    onClick = {
+                                        moneda = opcion
+                                        monedaAbierta = false
+                                    }
+                                )
+                            }
                         }
                     }
+                    // 4. Teléfono del destinatario (opcional, 8 dígitos)
                     OutlinedTextField(
                         value = telefono,
                         onValueChange = { telefono = it.filter { c -> c.isDigit() }.take(8) },
@@ -276,6 +245,96 @@ fun PantallaTransferir(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    // 5. Mensaje (opcional)
+                    OutlinedTextField(
+                        value = concepto,
+                        onValueChange = { concepto = it },
+                        label = { Text("Mensaje (opcional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    // 6. Cuenta de origen (opcional, desplegable)
+                    Box {
+                        OutlinedTextField(
+                            value = if (origen == "auto") "Del banco" else "\u2022\u2022\u2022\u2022 " + origen.takeLast(4),
+                            onValueChange = { },
+                            readOnly = true,
+                            label = { Text("Cuenta de origen (opcional)") },
+                            trailingIcon = { Text("\u25be") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Box(
+                            Modifier
+                                .matchParentSize()
+                                .clickable { origenAbierto = true }
+                        )
+                        DropdownMenu(
+                            expanded = origenAbierto,
+                            onDismissRequest = { origenAbierto = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Del banco") },
+                                onClick = {
+                                    origen = "auto"
+                                    origenAbierto = false
+                                }
+                            )
+                            tarjetasOrigen.forEach { tarjeta ->
+                                DropdownMenuItem(
+                                    text = { Text("\u2022\u2022\u2022\u2022 " + tarjeta.takeLast(4)) },
+                                    onClick = {
+                                        origen = tarjeta
+                                        origenAbierto = false
+                                    }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("\uff0b Añadir nueva tarjeta…") },
+                                onClick = {
+                                    anadiendoOrigen = true
+                                    origenAbierto = false
+                                }
+                            )
+                        }
+                    }
+                    if (anadiendoOrigen) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = nuevaOrigen,
+                                onValueChange = { nuevaOrigen = it },
+                                label = { Text("Número de tu tarjeta") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    val tarjeta = nuevaOrigen.replace("-", "").trim()
+                                    if (tarjeta.length in 4..19 && tarjeta.all { it.isDigit() }) {
+                                        val nuevas = (tarjetasOrigen + tarjeta).distinct().sorted()
+                                        tarjetasOrigen = nuevas
+                                        context.getSharedPreferences("miservicios", android.content.Context.MODE_PRIVATE)
+                                            .edit().putStringSet("tarjetas_origen", nuevas.toSet()).apply()
+                                        origen = tarjeta
+                                        nuevaOrigen = ""
+                                        anadiendoOrigen = false
+                                        mensaje = null
+                                    } else {
+                                        mensaje = "La tarjeta de origen debe tener entre 4 y 19 dígitos"
+                                    }
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                            ) {
+                                Text("\uff0b", fontSize = 18.sp)
+                            }
+                        }
+                    }
+                    // QR, como el menú de QR de la app oficial
                     OutlinedButton(
                         onClick = {
                             escaner.launch(
@@ -285,123 +344,14 @@ fun PantallaTransferir(
                                     .setBeepEnabled(false)
                             )
                         },
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "📷  Escanear QR del destinatario",
+                            "\U0001F4F7  Escanear QR del destinatario",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                    }
-                }
-            }
-
-            ElevatedCard(
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        "💳  DETALLES",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorBanco,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp
-                    )
-                    OutlinedTextField(
-                        value = monto,
-                        onValueChange = { monto = it },
-                        label = { Text("Monto a transferir") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    FilaChip(
-                        titulo = "Moneda:",
-                        opciones = listOf("CUP" to "CUP", "MLC" to "MLC", "USD" to "USD"),
-                        seleccion = moneda,
-                        alElegir = { moneda = it }
-                    )
-                    FilaChip(
-                        titulo = "Tipo:",
-                        opciones = listOf("terceros" to "A un tercero", "propias" to "Entre mis cuentas"),
-                        seleccion = tipoTransfer,
-                        alElegir = { tipoTransfer = it }
-                    )
-                    FilaChip(
-                        titulo = "Origen:",
-                        opciones = listOf("auto" to "Del banco") +
-                            tarjetasOrigen.map { it to ("•••• " + it.takeLast(4)) },
-                        seleccion = origen,
-                        alElegir = { origen = it }
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = nuevaOrigen,
-                            onValueChange = { nuevaOrigen = it },
-                            label = { Text("Tu tarjeta de origen (opcional)") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = {
-                                val tarjeta = nuevaOrigen.replace("-", "").trim()
-                                if (tarjeta.length in 4..19 && tarjeta.all { it.isDigit() }) {
-                                    val nuevas = (tarjetasOrigen + tarjeta).distinct().sorted()
-                                    tarjetasOrigen = nuevas
-                                    context.getSharedPreferences("miservicios", android.content.Context.MODE_PRIVATE)
-                                        .edit().putStringSet("tarjetas_origen", nuevas.toSet()).apply()
-                                    origen = tarjeta
-                                    nuevaOrigen = ""
-                                } else {
-                                    mensaje = "La tarjeta de origen debe tener entre 4 y 19 dígitos"
-                                }
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-                        ) {
-                            Text("＋", fontSize = 18.sp)
-                        }
-                    }
-                    OutlinedTextField(
-                        value = concepto,
-                        onValueChange = { concepto = it },
-                        label = { Text("Concepto (opcional)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-
-            if (destino.isNotBlank() && monto.isNotBlank()) {
-                ElevatedCard(
-                    shape = RoundedCornerShape(24.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            "🧾  RESUMEN",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colorBanco,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 2.sp
-                        )
-                        LineaResumen("Destino", destino.trim())
-                        LineaResumen("Monto", monto.trim() + " " + moneda)
-                        LineaResumen("Tipo", if (tipoTransfer == "terceros") "A un tercero" else "Entre mis cuentas")
-                        LineaResumen("Banco", bancoNombre)
-                        if (concepto.isNotBlank()) LineaResumen("Concepto", concepto.trim())
                     }
                 }
             }
@@ -414,15 +364,34 @@ fun PantallaTransferir(
                 )
             }
 
+            // Botón Aceptar, como btn_aceptar de la app oficial (valida al pulsar)
             Button(
                 onClick = {
-                    val numero = destino.trim()
-                    if (numero.isBlank() || monto.isBlank()) {
-                        mensaje = "Escribe el destinatario y el monto"
+                    val numero = destino.trim().replace("-", "")
+                    destino = numero
+                    if (numero.isEmpty()) {
+                        mensaje = "El campo no debe estar vacío"
                         return@Button
                     }
-                    if (guardarNueva && cuentas.none { it.numero == numero }) {
-                        Cuentas.guardar(context, CuentaGuardada(nombre, numero, telefono.trim()))
+                    if (numero.length != 16 || !numero.all { it.isDigit() }) {
+                        mensaje = "El número de cuenta debe de ser de 16 dígitos"
+                        return@Button
+                    }
+                    if (monto.trim().isEmpty()) {
+                        mensaje = "Indique el monto"
+                        return@Button
+                    }
+                    if (!monto.trim().all { it.isDigit() }) {
+                        mensaje = "El monto debe contener solo dígitos"
+                        return@Button
+                    }
+                    if (telefono.trim().isNotEmpty() && telefono.trim().length != 8) {
+                        mensaje = "El número del celular debe ser de 8 dígitos"
+                        return@Button
+                    }
+                    if (cuentas.none { it.numero == numero }) {
+                        Cuentas.guardar(context, CuentaGuardada("", numero, telefono.trim()))
+                        cuentas = Cuentas.listar(context)
                     }
                     context.getSharedPreferences("miservicios", android.content.Context.MODE_PRIVATE)
                         .edit()
@@ -438,42 +407,41 @@ fun PantallaTransferir(
                         .apply()
                     val partes = mutableListOf(
                         "Monto: " + monto.trim() + " " + moneda,
-                        if (tipoTransfer == "terceros") "A un tercero" else "Entre mis cuentas",
                         "Banco: " + bancoNombre
                     )
-                    if (origen != "auto") partes.add("Desde: •••• " + origen.takeLast(4))
+                    if (origen != "auto") partes.add("Desde: \u2022\u2022\u2022\u2022 " + origen.takeLast(4))
                     if (telefono.isNotBlank()) partes.add("Teléfono: " + telefono.trim())
-                    if (concepto.isNotBlank()) partes.add("Concepto: " + concepto.trim())
-                    onTransferir(numero, partes.joinToString(" · "))
+                    if (concepto.isNotBlank()) partes.add("Mensaje: " + concepto.trim())
+                    onTransferir(numero, partes.joinToString(" \u00b7 "))
                 },
-                enabled = destino.isNotBlank() && monto.isNotBlank(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colorBanco
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .height(52.dp)
             ) {
                 Text(
-                    "Confirmar transferencia",
+                    "ACEPTAR",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = Color.White,
+                    letterSpacing = 2.sp
                 )
             }
 
             if (!AsistenteUssd.estaActivo(context)) {
                 ElevatedCard(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.padding(20.dp),
+                        modifier = Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            "🤖 Asistente de diálogos",
+                            "Asistente de diálogos",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -489,11 +457,11 @@ fun PantallaTransferir(
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
                             },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                "⚙️ Activar en Ajustes de accesibilidad",
+                                "Activar en Ajustes de accesibilidad",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -504,60 +472,5 @@ fun PantallaTransferir(
 
             Spacer(Modifier.height(16.dp))
         }
-    }
-}
-
-@Composable
-private fun FilaChip(
-    titulo: String,
-    opciones: List<Pair<String, String>>,
-    seleccion: String,
-    alElegir: (String) -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            titulo,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold
-        )
-        opciones.forEach { (valor, etiqueta) ->
-            val activo = seleccion == valor
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (activo) Color(0xFF1976D2) else Color(0xFFEDEFF3),
-                modifier = Modifier.clickable { alElegir(valor) }
-            ) {
-                Text(
-                    etiqueta,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                    fontWeight = FontWeight.Bold,
-                    color = if (activo) Color.White else Color(0xFF444B54)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LineaResumen(etiqueta: String, valor: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            etiqueta,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            valor,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-        )
     }
 }
