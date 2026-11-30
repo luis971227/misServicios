@@ -65,6 +65,7 @@ import com.luis971227.miservicios.data.ModuloApp
 import com.luis971227.miservicios.data.OpcionMenu
 import com.luis971227.miservicios.marcarCodigo
 import com.luis971227.miservicios.ui.etecsa.PantallaCompras
+import com.luis971227.miservicios.ui.transfermovil.PantallaContactos
 import com.luis971227.miservicios.ui.transfermovil.PantallaPerfil
 import com.luis971227.miservicios.util.TransfermovilUssd
 import com.luis971227.miservicios.ui.transfermovil.PantallaTransferir
@@ -96,6 +97,7 @@ fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {})
     }
 
     var perfilAbierto by remember(modulo.id) { mutableStateOf(false) }
+    var contactosAbierta by remember(modulo.id) { mutableStateOf(false) }
     var transferAbierta by remember(modulo.id) { mutableStateOf(false) }
     var transferResumen by remember(modulo.id) { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -123,12 +125,14 @@ fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {})
     }
 
     SideEffect {
-        onPantallaAbierta(perfilAbierto || transferAbierta || comprasAbierta || abierta != null)
+        onPantallaAbierta(perfilAbierto || contactosAbierta || transferAbierta || comprasAbierta || abierta != null)
     }
 
     val opcion = abierta
     if (perfilAbierto) {
         PantallaPerfil(onVolver = { perfilAbierto = false })
+    } else if (contactosAbierta) {
+        PantallaContactos(onVolver = { contactosAbierta = false })
     } else if (transferAbierta) {
         PantallaTransferir(
             onVolver = { transferAbierta = false },
@@ -170,6 +174,7 @@ fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {})
                 when {
                     tocada.pantalla == "transferir" -> transferAbierta = true
                     tocada.pantalla == "perfil" -> perfilAbierto = true
+                    tocada.pantalla == "contactos" -> contactosAbierta = true
                     tocada.pantalla == "compras" -> {
                         comprasInicio = tocada.inicio ?: "raiz"
                         comprasAbierta = true

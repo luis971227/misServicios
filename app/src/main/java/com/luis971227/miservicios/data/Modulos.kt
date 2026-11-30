@@ -204,6 +204,14 @@ object Modulos {
                 color = 0xFF0D9488
             ),
             OpcionMenu(
+                id = "contactos",
+                titulo = "Contactos de cuentas",
+                emoji = "\ud83d\udc65",
+                descripcion = "Guarda las cuentas de las personas y cargalas al transferir sin teclear.",
+                pantalla = "contactos",
+                color = 0xFF0F766E
+            ),
+            OpcionMenu(
                 id = "transferir",
                 titulo = "Transferir efectivo",
                 emoji = "💸",
