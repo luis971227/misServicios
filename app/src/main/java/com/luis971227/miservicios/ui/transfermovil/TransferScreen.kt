@@ -128,7 +128,10 @@ fun PantallaTransferir(
         val texto = resultado.contents ?: return@rememberLauncherForActivityResult
         val datos = Perfil.parsearQr(texto)
         if (datos != null) {
-            destino = datos.tarjeta.ifBlank { datos.telefono }
+            val tarjetaQr = datos.tarjeta.ifBlank { datos.telefono }
+            destino = if (tarjetaQr.length == 16 && tarjetaQr.all { it.isDigit() }) {
+                tarjetaQr.chunked(4).joinToString("-")
+            } else tarjetaQr
             telefono = datos.telefono
             nombre = datos.nombre
             mensaje = null
@@ -147,8 +150,7 @@ fun PantallaTransferir(
                         val hallado = Regex("\\d{4}-\\d{4}-\\d{4}-\\d{4}").find(limpio)?.value?.replace("-", "")
                             ?: Regex("\\d{16}").find(limpio.replace("-", ""))?.value
                         if (hallado != null) {
-                            destino = hallado
-                            Toast.makeText(context, "Tarjeta detectada: " + hallado.chunked(4).joinToString("-"), Toast.LENGTH_LONG).show()
+                            destino = hallado.chunked(4).joinToString("-")
                         } else {
                             Toast.makeText(context, "No encontré una tarjeta de 16 dígitos en la foto", Toast.LENGTH_LONG).show()
                         }
@@ -343,7 +345,9 @@ fun PantallaTransferir(
                                         )
                                     },
                                     onClick = {
-                                        destino = cuenta.numero
+                                        destino = if (cuenta.numero.length == 16) {
+                                            cuenta.numero.chunked(4).joinToString("-")
+                                        } else cuenta.numero
                                         telefono = cuenta.telefono
                                         nombre = cuenta.nombre
                                         cuentasAbiertas = false
