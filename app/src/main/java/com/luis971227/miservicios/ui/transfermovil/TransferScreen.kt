@@ -58,6 +58,7 @@ import com.luis971227.miservicios.data.Cuentas
 import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.data.Perfil
 import com.luis971227.miservicios.util.AsistenteUssd
+import com.luis971227.miservicios.util.CapturaVertical
 import com.luis971227.miservicios.util.Qr
 
 @Composable
@@ -106,6 +107,10 @@ fun PantallaTransferir(
             destino = datos.tarjeta.ifBlank { datos.telefono }
             telefono = datos.telefono
             mensaje = null
+            if (destino.isNotBlank() && cuentas.none { it.numero == destino.trim() }) {
+                Cuentas.guardar(context, CuentaGuardada(datos.nombre, destino.trim(), datos.telefono.trim()))
+                cuentas = Cuentas.listar(context)
+            }
         } else {
             mensaje = "Este QR no trae el número en claro; escribe el destinatario manualmente"
         }
@@ -164,33 +169,52 @@ fun PantallaTransferir(
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.18f))
-                        .clickable {
-                            escaner.launch(
-                                ScanOptions()
-                                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                    .setPrompt("Apunta al código QR")
-                                    .setBeepEnabled(false)
-                            )
-                        },
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("📷", fontSize = 20.sp)
-                }
-                Box(
-                    modifier = Modifier
-                        .padding(start = 10.dp)
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.18f))
-                        .clickable { mostrarMiQr = true },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("🔳", fontSize = 20.sp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color.White.copy(alpha = 0.92f))
+                            .clickable {
+                                escaner.launch(
+                                    ScanOptions()
+                                        .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                        .setCaptureActivity(CapturaVertical::class.java)
+                                        .setPrompt("Apunta al código QR")
+                                        .setBeepEnabled(false)
+                                )
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text("📷", fontSize = 15.sp)
+                        Text(
+                            "Escanear QR",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF00564B),
+                            modifier = Modifier.padding(start = 5.dp)
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color.White.copy(alpha = 0.92f))
+                            .clickable { mostrarMiQr = true }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text("🔳", fontSize = 15.sp)
+                        Text(
+                            "Mi QR",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF00564B),
+                            modifier = Modifier.padding(start = 5.dp)
+                        )
+                    }
                 }
             }
         }

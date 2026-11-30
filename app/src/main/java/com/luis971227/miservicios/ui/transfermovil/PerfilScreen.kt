@@ -55,6 +55,7 @@ import com.luis971227.miservicios.data.Cuentas
 import com.luis971227.miservicios.data.DatosPerfil
 import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.data.Perfil
+import com.luis971227.miservicios.util.CapturaVertical
 import com.luis971227.miservicios.util.Qr
 
 @Composable
@@ -271,6 +272,7 @@ fun PantallaPerfil(onVolver: () -> Unit) {
                             escaner.launch(
                                 ScanOptions()
                                     .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                    .setCaptureActivity(CapturaVertical::class.java)
                                     .setPrompt("Apunta al código QR")
                                     .setBeepEnabled(false)
                             )

@@ -22,6 +22,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".util.CapturaVertical"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:stateNotNeeded="true" />
+
         <service
             android:name=".util.AsistenteUssd"
             android:exported="false"
