@@ -543,12 +543,13 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                     )
                     Spacer(Modifier.height(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        listOf(
-                            listOf(Triple("1", "Todas"), Triple("2", "Telecom"), Triple("3", "El\u00e9ctrica")),
-                            listOf(Triple("4", "Aguas"), Triple("5", "Transferencias"), Triple("6", "ONAT")),
-                            listOf(Triple("7", "Recarga m\u00f3vil"), Triple("8", "Microrecarga"), Triple("9", "Recarga Nauta")),
-                            listOf(Triple("10", "Gas"), Triple("11", "Giro postal"), Triple("12", "Pago en l\u00ednea"))
-                        ).forEach { fila ->
+                        val filasOper: List<List<Pair<String, String>>> = listOf(
+                            listOf("1" to "Todas", "2" to "Telecom", "3" to "El\u00e9ctrica"),
+                            listOf("4" to "Aguas", "5" to "Transferencias", "6" to "ONAT"),
+                            listOf("7" to "Recarga m\u00f3vil", "8" to "Microrecarga", "9" to "Recarga Nauta"),
+                            listOf("10" to "Gas", "11" to "Giro postal", "12" to "Pago en l\u00ednea")
+                        )
+                        filasOper.forEach { fila ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 fila.forEach { (num, nombre) ->
                                     val elegido = tipoOper == num
