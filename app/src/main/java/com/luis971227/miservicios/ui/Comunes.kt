@@ -270,43 +270,70 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     entradaPara?.let { opcionEntrada ->
         AlertDialog(
             onDismissRequest = { entradaPara = null },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
-            title = {
-                Text(
-                    opcionEntrada.emoji + "  " + opcionEntrada.titulo,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            },
             text = {
-                if (opcionEntrada.entradas.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(opcionEntrada.emoji, fontSize = 28.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        opcionEntrada.titulo,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    if (opcionEntrada.entradas.isNotEmpty()) {
                         opcionEntrada.entradas.forEachIndexed { i, etiqueta ->
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(
+                                    etiqueta,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                OutlinedTextField(
+                                    value = textosMulti.getOrElse(i) { "" },
+                                    onValueChange = { v ->
+                                        textosMulti = textosMulti.toMutableList().also { lista ->
+                                            while (lista.size < opcionEntrada.entradas.size) lista.add("")
+                                            lista[i] = v
+                                        }
+                                    },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(
+                                opcionEntrada.entrada ?: "Valor",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(6.dp))
                             OutlinedTextField(
-                                value = textosMulti.getOrElse(i) { "" },
-                                onValueChange = { v ->
-                                    textosMulti = textosMulti.toMutableList().also { lista ->
-                                        while (lista.size < opcionEntrada.entradas.size) lista.add("")
-                                        lista[i] = v
-                                    }
-                                },
-                                label = { Text(etiqueta) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                value = textoEntrada,
+                                onValueChange = { textoEntrada = it },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
-                } else {
-                    OutlinedTextField(
-                        value = textoEntrada,
-                        onValueChange = { textoEntrada = it },
-                        label = { Text(opcionEntrada.entrada ?: "Valor") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             },
             confirmButton = {
@@ -402,8 +429,8 @@ private fun MenuModulo(
                             ).forEach { (codigo, nombre, completo) ->
                                 val elegido = bancoTmv == codigo
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                                     border = if (elegido) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                     modifier = Modifier
                                         .weight(1f)
@@ -413,24 +440,35 @@ private fun MenuModulo(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(vertical = 10.dp, horizontal = 4.dp)
+                                            .padding(vertical = 14.dp, horizontal = 6.dp)
                                     ) {
-                                        Text(
-                                            if (elegido) "\u2713" else codigo,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 12.sp,
-                                            color = if (elegido) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (elegido) Color.White.copy(alpha = 0.22f)
+                                                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                codigo,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = if (elegido) Color.White else MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        Spacer(Modifier.height(6.dp))
                                         Text(
                                             nombre,
                                             fontWeight = FontWeight.Bold,
                                             color = if (elegido) Color.White else MaterialTheme.colorScheme.onSurface
                                         )
                                         Text(
-                                            completo,
+                                            if (elegido) "\u2713  " + completo else completo,
                                             fontSize = 10.sp,
                                             maxLines = 1,
-                                            color = if (elegido) Color.White.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = if (elegido) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
@@ -644,14 +682,14 @@ private fun CabeceraModulo(modulo: ModuloApp, onAyuda: () -> Unit = {}) {
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 8.dp, end = 16.dp)
-                .size(42.dp)
+                .padding(top = 2.dp, end = 12.dp)
+                .size(34.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.22f))
+                .background(Color.White.copy(alpha = 0.25f))
                 .clickable { onAyuda() },
             contentAlignment = Alignment.Center
         ) {
-            Text("\u2753", fontSize = 18.sp, color = Color.White)
+            Text("\u2753", fontSize = 14.sp, color = Color.White)
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,

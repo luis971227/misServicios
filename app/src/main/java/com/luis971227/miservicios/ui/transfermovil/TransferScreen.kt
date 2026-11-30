@@ -54,8 +54,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.journeyapps.barcodescanner.ScanContract
@@ -310,12 +312,69 @@ fun PantallaTransferir(
                             )
                         }
                     }
+                    // Vista previa de la tarjeta del destinatario
+                    if (destino.isNotBlank()) {
+                        val digitosDest = destino.replace("-", "").filter { it.isDigit() }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(104.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xFF00564B), Color(0xFF00BFA5))
+                                    )
+                                )
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 8.dp, end = 12.dp)
+                                    .size(64.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.10f))
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(start = 10.dp, bottom = 6.dp)
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.10f))
+                            )
+                            Column(Modifier.padding(16.dp)) {
+                                Text(
+                                    "TARJETA DEL DESTINATARIO",
+                                    fontSize = 10.sp,
+                                    letterSpacing = 2.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White.copy(alpha = 0.75f)
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    digitosDest.chunked(4).joinToString("  "),
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 18.sp,
+                                    color = Color.White
+                                )
+                                if (nombre.isNotBlank()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        nombre,
+                                        fontSize = 13.sp,
+                                        color = Color.White.copy(alpha = 0.9f)
+                                    )
+                                }
+                            }
+                        }
+                    }
                     // Guardar la cuenta con el nombre que escribas
                     if (destino.isNotBlank() && cuentas.none { it.numero == destino.trim() }) {
                         OutlinedTextField(
                             value = nombre,
                             onValueChange = { nombre = it },
-                            label = { Text("Nombre (para guardarla)") },
+                            label = { Text("Nombre (para guardarla)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -337,7 +396,7 @@ fun PantallaTransferir(
                     OutlinedTextField(
                         value = monto,
                         onValueChange = { monto = it },
-                        label = { Text("Indique el monto a transferir") },
+                        label = { Text("Indique el monto a transferir", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -348,7 +407,7 @@ fun PantallaTransferir(
                             value = moneda,
                             onValueChange = { },
                             readOnly = true,
-                            label = { Text("Tipo de moneda") },
+                            label = { Text("Tipo de moneda", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingIcon = { Text("\u25be") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -377,7 +436,7 @@ fun PantallaTransferir(
                     OutlinedTextField(
                         value = telefono,
                         onValueChange = { telefono = it.filter { c -> c.isDigit() }.take(8) },
-                        label = { Text("Teléfono del destinatario") },
+                        label = { Text("Teléfono del destinatario", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -397,7 +456,7 @@ fun PantallaTransferir(
                             },
                             onValueChange = { },
                             readOnly = true,
-                            label = { Text("Cuenta de origen") },
+                            label = { Text("Cuenta de origen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingIcon = { Text("\u25be") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -454,7 +513,7 @@ fun PantallaTransferir(
                                     value = if (cuentaMis.isBlank()) "Selecciona una cuenta" else "\u2022\u2022\u2022\u2022 " + cuentaMis.takeLast(4),
                                     onValueChange = { },
                                     readOnly = true,
-                                    label = { Text("Tus cuentas guardadas") },
+                                    label = { Text("Tus cuentas guardadas", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     trailingIcon = { Text("\u25be") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
@@ -489,7 +548,7 @@ fun PantallaTransferir(
                             OutlinedTextField(
                                 value = nuevaOrigen,
                                 onValueChange = { nuevaOrigen = it },
-                                label = { Text("Número de tu tarjeta") },
+                                label = { Text("Número de tu tarjeta", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
@@ -670,9 +729,9 @@ fun PantallaTransferir(
         val misDatos = Perfil.leer(context)
         AlertDialog(
             onDismissRequest = { mostrarMiQr = false },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("🔳 Mi QR de transferencia") },
+            title = { Text("🔳  Mi QR de transferencia", fontWeight = FontWeight.ExtraBold) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (misDatos.tarjeta.isBlank()) {

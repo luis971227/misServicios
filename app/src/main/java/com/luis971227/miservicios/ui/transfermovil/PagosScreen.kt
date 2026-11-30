@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luis971227.miservicios.data.Modulos
@@ -142,7 +143,7 @@ fun PantallaPagos(
                         OutlinedTextField(
                             value = nombreServicio,
                             onValueChange = {},
-                            label = { Text("Servicio a pagar") },
+                            label = { Text("Servicio a pagar", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             readOnly = true,
                             singleLine = true,
                             trailingIcon = { Text("\u25be") },
@@ -179,7 +180,7 @@ fun PantallaPagos(
                             OutlinedTextField(
                                 value = regiones.first { it.first == region }.second,
                                 onValueChange = {},
-                                label = { Text("Entidad del agua") },
+                                label = { Text("Entidad del agua", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 readOnly = true,
                                 singleLine = true,
                                 trailingIcon = { Text("\u25be") },
@@ -230,7 +231,7 @@ fun PantallaPagos(
                             OutlinedTextField(
                                 value = tipos.first { it.first == tipoPago }.second,
                                 onValueChange = {},
-                                label = { Text("Tipo de pago") },
+                                label = { Text("Tipo de pago", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 readOnly = true,
                                 singleLine = true,
                                 trailingIcon = { Text("\u25be") },
@@ -260,7 +261,7 @@ fun PantallaPagos(
                         OutlinedTextField(
                             value = importe,
                             onValueChange = { importe = it.filter { c -> c.isDigit() }.take(19) },
-                            label = { Text("Indique el monto a pagar (vacío = pago total)") },
+                            label = { Text("Indique el monto a pagar (vacío = pago total)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -272,7 +273,7 @@ fun PantallaPagos(
                         OutlinedTextField(
                             value = moneda,
                             onValueChange = {},
-                            label = { Text("Tipo de moneda") },
+                            label = { Text("Tipo de moneda", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             readOnly = true,
                             singleLine = true,
                             trailingIcon = { Text("\u25be") },
@@ -309,7 +310,7 @@ fun PantallaPagos(
                                     else -> ""
                                 },
                                 onValueChange = {},
-                                label = { Text("Cuenta de origen") },
+                                label = { Text("Cuenta de origen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 readOnly = true,
                                 singleLine = true,
                                 trailingIcon = { Text("\u25be") },
@@ -345,7 +346,7 @@ fun PantallaPagos(
                                     OutlinedTextField(
                                         value = if (cuentaMis.isBlank()) "" else "•••• " + cuentaMis.takeLast(4),
                                         onValueChange = {},
-                                        label = { Text("Tus cuentas guardadas") },
+                                        label = { Text("Tus cuentas guardadas", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                         readOnly = true,
                                         singleLine = true,
                                         trailingIcon = { Text("\u25be") },
@@ -378,7 +379,7 @@ fun PantallaPagos(
                                 OutlinedTextField(
                                     value = nuevaOrigen,
                                     onValueChange = { nuevaOrigen = it.filter { c -> c.isDigit() }.take(19) },
-                                    label = { Text("Número de tu tarjeta") },
+                                    label = { Text("Número de tu tarjeta", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     singleLine = true,
                                     modifier = Modifier.weight(1f)

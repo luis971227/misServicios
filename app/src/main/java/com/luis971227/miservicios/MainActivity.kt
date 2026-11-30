@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
@@ -121,9 +122,9 @@ fun App() {
     actualizacion?.let { remota ->
         AlertDialog(
             onDismissRequest = { if (!descargando) actualizacion = null },
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("⬆️ Nueva versión " + remota.version) },
+            title = { Text("⬆️  Nueva versión " + remota.version, fontWeight = FontWeight.ExtraBold) },
             text = {
                 Column {
                     when {
