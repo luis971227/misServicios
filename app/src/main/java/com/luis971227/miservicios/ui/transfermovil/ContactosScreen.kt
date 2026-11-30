@@ -71,11 +71,11 @@ fun PantallaContactos(onVolver: () -> Unit) {
     val escaner = rememberLauncherForActivityResult(ScanContract()) { resultado ->
         val texto = resultado.contents ?: return@rememberLauncherForActivityResult
         val datos = Perfil.parsearQr(texto)
-        val tarjeta = datos.tarjeta.replace("-", "")
+        val tarjeta = datos?.tarjeta?.replace("-", "") ?: ""
         if (tarjeta.isNotBlank()) {
             numero = tarjeta
-            telefono = datos.telefono
-            if (datos.nombre.isNotBlank()) nombre = datos.nombre
+            telefono = datos?.telefono ?: ""
+            if (!datos?.nombre.isNullOrBlank()) nombre = datos?.nombre ?: ""
             formAbierto = true
             mensaje = "Datos cargados del QR: ponle un nombre y guarda."
         } else {
