@@ -108,7 +108,7 @@ fun PantallaTransferir(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF2F4F7))
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
         // Barra superior con el color del banco, como la app oficial
