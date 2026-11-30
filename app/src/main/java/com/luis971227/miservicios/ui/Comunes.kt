@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.SideEffect
 import com.luis971227.miservicios.abrirEnlace
 import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.data.ModuloApp
@@ -70,7 +71,7 @@ import com.luis971227.miservicios.ui.transfermovil.PantallaTransferir
 import com.luis971227.miservicios.util.AsistenteUssd
 
 @Composable
-fun PantallaModulo(modulo: ModuloApp) {
+fun PantallaModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     var abierta by remember(modulo.id) { mutableStateOf<OpcionMenu?>(null) }
     var entradaPara by remember { mutableStateOf<OpcionMenu?>(null) }
@@ -119,6 +120,10 @@ fun PantallaModulo(modulo: ModuloApp) {
             codigoPendiente = ajustarBanco(codigo)
             pedirPermiso.launch(Manifest.permission.CALL_PHONE)
         }
+    }
+
+    SideEffect {
+        onPantallaAbierta(perfilAbierto || transferAbierta || comprasAbierta || abierta != null)
     }
 
     val opcion = abierta
