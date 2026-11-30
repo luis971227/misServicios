@@ -30,12 +30,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Iconimport androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.runtime.Composableimport androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -69,6 +71,8 @@ fun PantallaTransferir(
     val context = LocalContext.current
     var cuentas by remember { mutableStateOf(Cuentas.listar(context)) }
     var destino by remember { mutableStateOf("") }
+    var nombre by remember { mutableStateOf("") }
+    var guardarNueva by remember { mutableStateOf(true) }
     var telefono by remember { mutableStateOf("") }
     var monto by remember { mutableStateOf("") }
     var moneda by remember { mutableStateOf("CUP") }
@@ -106,11 +110,8 @@ fun PantallaTransferir(
         if (datos != null) {
             destino = datos.tarjeta.ifBlank { datos.telefono }
             telefono = datos.telefono
+            nombre = datos.nombre
             mensaje = null
-            if (destino.isNotBlank() && cuentas.none { it.numero == destino.trim() }) {
-                Cuentas.guardar(context, CuentaGuardada(datos.nombre, destino.trim(), datos.telefono.trim()))
-                cuentas = Cuentas.listar(context)
-            }
         } else {
             mensaje = "Este QR no trae el número en claro; escribe el destinatario manualmente"
         }
@@ -173,10 +174,10 @@ fun PantallaTransferir(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
+                            .size(42.dp)
+                            .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.92f))
                             .clickable {
                                 escaner.launch(
@@ -186,33 +187,29 @@ fun PantallaTransferir(
                                         .setPrompt("Apunta al código QR")
                                         .setBeepEnabled(false)
                                 )
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("📷", fontSize = 15.sp)
-                        Text(
-                            "Escanear QR",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF00564B),
-                            modifier = Modifier.padding(start = 5.dp)
+                        Icon(
+                            Icons.Outlined.QrCodeScanner,
+                            contentDescription = "Escanear QR del destinatario",
+                            tint = Color(0xFF00564B),
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(20.dp))
+                            .size(42.dp)
+                            .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.92f))
-                            .clickable { mostrarMiQr = true }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .clickable { mostrarMiQr = true },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("🔳", fontSize = 15.sp)
-                        Text(
-                            "Mi QR",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF00564B),
-                            modifier = Modifier.padding(start = 5.dp)
+                        Icon(
+                            Icons.Outlined.QrCode2,
+                            contentDescription = "Generar mi QR",
+                            tint = Color(0xFF00564B),
+                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }
@@ -260,6 +257,7 @@ fun PantallaTransferir(
                                     onClick = {
                                         destino = cuenta.numero
                                         telefono = cuenta.telefono
+                                        nombre = cuenta.nombre
                                         cuentasAbiertas = false
                                     },
                                     trailingIcon = {
@@ -274,6 +272,29 @@ fun PantallaTransferir(
                                     }
                                 )
                             }
+                        }
+                    }
+                    // Guardar la cuenta con el nombre que escribas
+                    if (destino.isNotBlank() && cuentas.none { it.numero == destino.trim() }) {
+                        OutlinedTextField(
+                            value = nombre,
+                            onValueChange = { nombre = it },
+                            label = { Text("Nombre (para guardarla)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { guardarNueva = !guardarNueva }
+                        ) {
+                            Text(if (guardarNueva) "\u2611\ufe0f" else "\u2b1c", fontSize = 18.sp)
+                            Text(
+                                "Guardar esta cuenta",
+                                modifier = Modifier.padding(start = 10.dp),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     }
                     // 2. Monto
@@ -499,8 +520,8 @@ fun PantallaTransferir(
                         mensaje = "El número del celular es obligatorio (8 dígitos), es como le llega el aviso a la persona"
                         return@Button
                     }
-                    if (cuentas.none { it.numero == numero }) {
-                        Cuentas.guardar(context, CuentaGuardada("", numero, telefono.trim()))
+                    if (guardarNueva && cuentas.none { it.numero == numero }) {
+                        Cuentas.guardar(context, CuentaGuardada(nombre.trim(), numero, telefono.trim()))
                         cuentas = Cuentas.listar(context)
                     }
                     val origenFinal = when (tipoOrigen) {

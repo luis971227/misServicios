@@ -12,8 +12,8 @@ android {
         applicationId = "com.luis971227.miservicios"
         minSdk = 24
         targetSdk = 35
-        versionCode = 48
-        versionName = "1.28.0"
+        versionCode = 49
+        versionName = "1.29.0"
     }
 
     signingConfigs {
@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons)
+    implementation(libs.androidx.material.icons.extended)
     implementation(libs.zxing.core)
     implementation(libs.zxing.embedded)
     debugImplementation(libs.androidx.ui.tooling)
