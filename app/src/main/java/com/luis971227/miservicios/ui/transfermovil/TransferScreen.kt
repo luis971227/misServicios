@@ -4,6 +4,7 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +17,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -42,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,6 +58,7 @@ import com.luis971227.miservicios.data.Cuentas
 import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.data.Perfil
 import com.luis971227.miservicios.util.AsistenteUssd
+import com.luis971227.miservicios.util.Qr
 
 @Composable
 fun PantallaTransferir(
@@ -67,7 +72,6 @@ fun PantallaTransferir(
     var monto by remember { mutableStateOf("") }
     var moneda by remember { mutableStateOf("CUP") }
     var tipoTransfer by remember { mutableStateOf("terceros") }
-    var concepto by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf<String?>(null) }
     var tipoOrigen by remember { mutableStateOf("ninguna") }
     var cuentaMis by remember { mutableStateOf("") }
@@ -75,6 +79,7 @@ fun PantallaTransferir(
     var monedaAbierta by remember { mutableStateOf(false) }
     var origenAbierto by remember { mutableStateOf(false) }
     var misAbierto by remember { mutableStateOf(false) }
+    var mostrarMiQr by remember { mutableStateOf(false) }
     var cuentasAbiertas by remember { mutableStateOf(false) }
     var tarjetasOrigen by remember {
         mutableStateOf<List<String>>(
@@ -127,7 +132,10 @@ fun PantallaTransferir(
                 .statusBarsPadding()
                 .padding(start = 4.dp, end = 20.dp, bottom = 16.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 10.dp)
+            ) {
                 Text(
                     "\u2190",
                     color = Color.White,
@@ -138,9 +146,13 @@ fun PantallaTransferir(
                         .clickable { onVolver() }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
-                Column(modifier = Modifier.padding(start = 4.dp)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 4.dp)
+                ) {
                     Text(
-                        "Transferencia entre tarjetas",
+                        "Transferencia",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
@@ -151,6 +163,34 @@ fun PantallaTransferir(
                         color = Color.White.copy(alpha = 0.9f),
                         modifier = Modifier.padding(top = 2.dp)
                     )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable {
+                            escaner.launch(
+                                ScanOptions()
+                                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                    .setPrompt("Apunta al código QR")
+                                    .setBeepEnabled(false)
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("📷", fontSize = 20.sp)
+                }
+                Box(
+                    modifier = Modifier
+                        .padding(start = 10.dp)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable { mostrarMiQr = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("🔳", fontSize = 20.sp)
                 }
             }
         }
@@ -256,16 +296,8 @@ fun PantallaTransferir(
                     OutlinedTextField(
                         value = telefono,
                         onValueChange = { telefono = it.filter { c -> c.isDigit() }.take(8) },
-                        label = { Text("Teléfono del destinatario (opcional)") },
+                        label = { Text("Teléfono del destinatario") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    // 5. Mensaje (opcional)
-                    OutlinedTextField(
-                        value = concepto,
-                        onValueChange = { concepto = it },
-                        label = { Text("Mensaje (opcional)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -403,25 +435,6 @@ fun PantallaTransferir(
                             }
                         }
                     }
-                    // QR, como el menú de QR de la app oficial
-                    OutlinedButton(
-                        onClick = {
-                            escaner.launch(
-                                ScanOptions()
-                                    .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                    .setPrompt("Apunta al código QR")
-                                    .setBeepEnabled(false)
-                            )
-                        },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            "📷  Escanear QR del destinatario",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                 }
             }
 
@@ -458,8 +471,8 @@ fun PantallaTransferir(
                         mensaje = "El monto debe contener solo dígitos"
                         return@Button
                     }
-                    if (telefono.trim().isNotEmpty() && telefono.trim().length != 8) {
-                        mensaje = "El número del celular debe ser de 8 dígitos"
+                    if (telefono.trim().length != 8) {
+                        mensaje = "El número del celular es obligatorio (8 dígitos), es como le llega el aviso a la persona"
                         return@Button
                     }
                     if (cuentas.none { it.numero == numero }) {
@@ -494,7 +507,7 @@ fun PantallaTransferir(
                         .putString("asistente_monto", monto.trim())
                         .putString("asistente_moneda", moneda)
                         .putString("asistente_tipo", tipoTransfer)
-                        .putString("asistente_concepto", concepto.trim())
+                        .putString("asistente_concepto", "")
                         .putString("asistente_origen", origenFinal)
                         .putLong("asistente_ts", System.currentTimeMillis())
                         .apply()
@@ -510,7 +523,6 @@ fun PantallaTransferir(
                         }
                     )
                     if (telefono.isNotBlank()) partes.add("Teléfono: " + telefono.trim())
-                    if (concepto.isNotBlank()) partes.add("Mensaje: " + concepto.trim())
                     onTransferir(numero, partes.joinToString(" \u00b7 "))
                 },
                 shape = RoundedCornerShape(10.dp),
@@ -571,5 +583,40 @@ fun PantallaTransferir(
 
             Spacer(Modifier.height(16.dp))
         }
+    }
+
+    if (mostrarMiQr) {
+        val misDatos = Perfil.leer(context)
+        AlertDialog(
+            onDismissRequest = { mostrarMiQr = false },
+            title = { Text("🔳 Mi QR de transferencia") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (misDatos.tarjeta.isBlank()) {
+                        Text("Primero guarda tu tarjeta en tu Perfil para generar tu QR")
+                    } else {
+                        Image(
+                            bitmap = remember(misDatos.tarjeta, misDatos.telefono) {
+                                Qr.generar(
+                                    "TRANSFERMOVIL_ETECSA,TRANSFERENCIA," +
+                                        misDatos.tarjeta.replace("-", "") + "," + misDatos.telefono + ","
+                                )
+                            }.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Text(
+                            "Formato oficial de Transfermóvil: cualquiera con esa app puede escanearte y te llegará tu tarjeta y tu teléfono",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 10.dp)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { mostrarMiQr = false }) { Text("Cerrar") }
+            }
+        )
     }
 }
