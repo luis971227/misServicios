@@ -222,4 +222,94 @@ object TransfermovilUssd {
             null
         }
     }
+
+    // Ultimas operaciones (Metropolitano): *444*48*E(<tipo 1..12>*<moneda>)*<version>#
+    // MetroBalanceQueryFragment: cadena = idTipo + "*" + this.moneda
+    fun construirUltimasOperaciones(idTipo: String, moneda: String): String? {
+        return try {
+            val t = idTipo.trim()
+            if (t.isEmpty() || !t.all { it.isDigit() }) return null
+            val m = when (moneda.uppercase()) { "CUC" -> "2"; "USD" -> "3"; else -> "1" }
+            val semilla = Random().nextInt(100)
+            "*444*48*" + code(t + "*" + m, semilla) + "*" + VERSION_TEL + "#"
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    // Consultar limite (Metropolitano/BPA): *444*62*E(<moneda>*<tarjeta>)*<version>#
+    // Sin tarjeta usa la variante de menu E(<moneda>) que tambien es directa
+    fun construirLimite(monedaNum: String, tarjeta: String): String? {
+        return try {
+            val m = when (monedaNum) { "2" -> "2"; "3" -> "3"; else -> "1" }
+            val t = tarjeta.replace("-", "").replace(" ", "").trim()
+            val semilla = Random().nextInt(100)
+            if (t.length == 16 && t.all { it.isDigit() }) {
+                "*444*62*" + code(m + "*" + t, semilla) + "*" + VERSION_TEL + "#"
+            } else {
+                "*444*62*" + code(m, semilla) + "*" + VERSION_TEL + "#"
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    // Cambiar PIN (Metropolitano): *444*69*E(<nuevo PIN>)*<version>#
+    // MetroChangePinFragment envia solo el PIN nuevo
+    fun construirCambiarPin(pin: String): String? {
+        return try {
+            val p = pin.trim()
+            if (p.length != 4 || !p.all { it.isDigit() }) return null
+            val semilla = Random().nextInt(100)
+            "*444*69*" + code(p, semilla) + "*" + VERSION_TEL + "#"
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    // Cambiar limites ATM/POS (Metropolitano): *444*61*E(<ATM>*<POS>*<total>*<moneda>)*<version>#
+    // MetroLimitChangeFragment: total = ATM + POS
+    fun construirCambiarLimite(atm: String, pos: String, moneda: String): String? {
+        return try {
+            val a = atm.trim()
+            val p = pos.trim()
+            if (a.isEmpty() || !a.all { it.isDigit() }) return null
+            if (p.isEmpty() || !p.all { it.isDigit() }) return null
+            val total = (a.toLong() + p.toLong()).toString()
+            val m = when (moneda.uppercase()) { "CUC" -> "2"; "USD" -> "3"; else -> "1" }
+            val semilla = Random().nextInt(100)
+            "*444*61*" + code(a + "*" + p + "*" + total + "*" + m, semilla) + "*" + VERSION_TEL + "#"
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    // Giro postal (Metropolitano): *444*64*E(<ciO>*<ciD>*<monto>*<moneda>*<tipoGiro>*<destinatario>)*<version>#
+    // MetroGiroPostalFragment: cadena = ciO + "*" + ciD + "*" + monto + "*" + moneda + "*" + idTipoGiro + "*" + destinatario
+    fun construirGiroPostal(
+        ciOrigen: String,
+        ciDestino: String,
+        monto: String,
+        moneda: String,
+        tipoGiro: String,
+        telefono: String
+    ): String? {
+        return try {
+            val o = ciOrigen.trim()
+            val d = ciDestino.trim()
+            val mo = monto.trim()
+            val g = tipoGiro.trim()
+            val tel = telefono.trim().ifBlank { "00000000" }
+            if (o.length != 11 || !o.all { it.isDigit() }) return null
+            if (d.length != 11 || !d.all { it.isDigit() }) return null
+            if (mo.isEmpty() || !mo.all { it.isDigit() }) return null
+            if (g.isEmpty() || !g.all { it.isDigit() }) return null
+            if (tel != "00000000" && (tel.length != 8 || !tel.all { it.isDigit() })) return null
+            val m = when (moneda.uppercase()) { "CUC" -> "2"; "USD" -> "3"; else -> "1" }
+            val semilla = Random().nextInt(100)
+            "*444*64*" + code(o + "*" + d + "*" + mo + "*" + m + "*" + g + "*" + tel, semilla) + "*" + VERSION_TEL + "#"
+        } catch (e: Exception) {
+            null
+        }
+    }
 }

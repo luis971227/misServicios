@@ -72,6 +72,7 @@ import com.luis971227.miservicios.ui.transfermovil.PantallaPagos
 import com.luis971227.miservicios.ui.transfermovil.PantallaPagoElectricidad
 import com.luis971227.miservicios.data.Perfil
 import com.luis971227.miservicios.ui.transfermovil.PantallaPerfil
+import com.luis971227.miservicios.ui.transfermovil.PantallaGiroPostal
 import com.luis971227.miservicios.util.TransfermovilUssd
 import com.luis971227.miservicios.ui.transfermovil.PantallaTransferir
 import com.luis971227.miservicios.util.AsistenteUssd
@@ -115,6 +116,10 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     var pagosAbierta by remember(modulo.id) { mutableStateOf(false) }
     var pagosServicioInicial by remember(modulo.id) { mutableStateOf("") }
     var saldoMonedasAbierto by remember(modulo.id) { mutableStateOf(false) }
+    var operacionesAbierto by remember(modulo.id) { mutableStateOf(false) }
+    var limiteMonedasAbierto by remember(modulo.id) { mutableStateOf(false) }
+    var cambiarPinAbierto by remember(modulo.id) { mutableStateOf(false) }
+    var giroAbierto by remember(modulo.id) { mutableStateOf(false) }
     var ayudaAbierta by remember(modulo.id) { mutableStateOf(false) }
     var asistenteAbierta by remember(modulo.id) { mutableStateOf(false) }
     var transferAbierta by remember(modulo.id) { mutableStateOf(false) }
@@ -144,7 +149,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     }
 
     SideEffect {
-        onPantallaAbierta(perfilAbierto || contactosAbierta || pagosAbierta || ayudaAbierta || asistenteAbierta || transferAbierta || comprasAbierta || abierta != null)
+        onPantallaAbierta(perfilAbierto || contactosAbierta || pagosAbierta || ayudaAbierta || asistenteAbierta || transferAbierta || comprasAbierta || giroAbierto || abierta != null)
     }
 
     val opcion = abierta
@@ -153,13 +158,14 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     } else if (contactosAbierta) {
         PantallaContactos(onVolver = { contactosAbierta = false })
     } else if (pagosAbierta) {
-        if (pagosServicioInicial == "electricidad") {
+        if (pagosServicioInicial == "electricidad" || pagosServicioInicial == "fijo" || pagosServicioInicial == "gas") {
             PantallaPagoElectricidad(
                 onVolver = { pagosAbierta = false },
                 onPagar = { cadena ->
                     pagosAbierta = false
                     marcar(cadena)
-                }
+                },
+                servicio = pagosServicioInicial
             )
         } else {
             PantallaPagos(
@@ -221,6 +227,14 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
             onVolver = { comprasAbierta = false },
             onMarcar = { marcar(it) }
         )
+    } else if (giroAbierto) {
+        PantallaGiroPostal(
+            onVolver = { giroAbierto = false },
+            onEnviar = { cadena ->
+                giroAbierto = false
+                marcar(cadena)
+            }
+        )
     } else if (opcion == null) {
         MenuModulo(
             modulo = modulo,
@@ -239,9 +253,13 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
             onToque = { tocada ->
                 when {
                     tocada.id == "consultar-saldo" -> saldoMonedasAbierto = true
+                    tocada.id == "ultimas-operaciones" -> operacionesAbierto = true
+                    tocada.id == "consultar-limite" -> limiteMonedasAbierto = true
+                    tocada.id == "cambiar-pin" -> cambiarPinAbierto = true
                     tocada.pantalla == "transferir" -> transferAbierta = true
                     tocada.pantalla == "perfil" -> perfilAbierto = true
                     tocada.pantalla == "contactos" -> contactosAbierta = true
+                    tocada.pantalla == "giro" -> giroAbierto = true
                     tocada.pantalla == "pagos" -> {
                         pagosServicioInicial = tocada.inicio ?: ""
                         pagosAbierta = true
@@ -401,7 +419,13 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
         val tarjetaPerfil = remember(modulo.id) {
             Perfil.leer(context).tarjeta.replace("-", "").replace(" ", "")
         }
-        val tarjetaValida = tarjetaPerfil.length == 16 && tarjetaPerfil.all { it.isDigit() }
+        val tarjetaOrigenGuardada = remember(modulo.id) {
+            context.getSharedPreferences("miservicios", 0)
+                .getStringSet("tarjetas_origen", emptySet()).orEmpty()
+                .map { it.replace("-", "").replace(" ", "") }
+                .firstOrNull { it.length == 16 && it.all { c -> c.isDigit() } } ?: ""
+        }
+        val tarjetaSaldo = if (tarjetaPerfil.length == 16 && tarjetaPerfil.all { it.isDigit() }) tarjetaPerfil else tarjetaOrigenGuardada
         AlertDialog(
             onDismissRequest = { saldoMonedasAbierto = false },
             shape = RoundedCornerShape(28.dp),
@@ -426,16 +450,17 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(8.dp))
-                    if (tarjetaValida) {
+                    Text(
+                        "\u00BFEn qu\u00E9 moneda quieres consultar?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (tarjetaSaldo.isNotBlank()) {
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            "\u00BFEn qu\u00E9 moneda quieres consultar?",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Text(
-                            "Guarda tu tarjeta en \u201CMi perfil y QR\u201D para la consulta directa.",
-                            style = MaterialTheme.typography.bodyMedium,
+                            "Desde la tarjeta \u2022\u2022\u2022\u2022 " + tarjetaSaldo.takeLast(4),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -450,17 +475,17 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(18.dp))
-                                    .clickable(enabled = tarjetaValida) {
+                                    .clickable {
                                         saldoMonedasAbierto = false
-                                        val directa = TransfermovilUssd.construirSaldo(num, tarjetaPerfil)
-                                        marcar(directa ?: "*444*46#")
+                                        if (tarjetaSaldo.isNotBlank()) {
+                                            val directa = TransfermovilUssd.construirSaldo(num, tarjetaSaldo)
+                                            marcar(directa ?: "*444*58#")
+                                        } else {
+                                            marcar("*444*58#")
+                                        }
                                     },
                                 shape = RoundedCornerShape(18.dp),
-                                color = if (tarjetaValida) {
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-                                }
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -480,6 +505,305 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { saldoMonedasAbierto = false }) { Text("Cerrar") }
+            }
+        )
+    }
+
+    if (operacionesAbierto) {
+        var tipoOper by remember { mutableStateOf("1") }
+        var monedaOper by remember { mutableStateOf("CUP") }
+        AlertDialog(
+            onDismissRequest = { operacionesAbierto = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("\uD83E\uDDFE", fontSize = 28.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "\u00DAltimas operaciones",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "\u00BFDe qu\u00E9 servicio quieres ver las operaciones?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf(
+                            listOf(Triple("1", "Todas"), Triple("2", "Telecom"), Triple("3", "El\u00e9ctrica")),
+                            listOf(Triple("4", "Aguas"), Triple("5", "Transferencias"), Triple("6", "ONAT")),
+                            listOf(Triple("7", "Recarga m\u00f3vil"), Triple("8", "Microrecarga"), Triple("9", "Recarga Nauta")),
+                            listOf(Triple("10", "Gas"), Triple("11", "Giro postal"), Triple("12", "Pago en l\u00ednea"))
+                        ).forEach { fila ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                fila.forEach { (num, nombre) ->
+                                    val elegido = tipoOper == num
+                                    Surface(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .clickable { tipoOper = num },
+                                        shape = RoundedCornerShape(14.dp),
+                                        color = if (elegido) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                                        }
+                                    ) {
+                                        Text(
+                                            nombre,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            color = if (elegido) {
+                                                Color.White
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 4.dp, vertical = 10.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "\u00BFEn qu\u00E9 moneda?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        listOf("CUP", "CUC", "USD").forEach { nombre ->
+                            val elegido = monedaOper == nombre
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .clickable { monedaOper = nombre },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (elegido) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                                }
+                            ) {
+                                Text(
+                                    nombre,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    color = if (elegido) {
+                                        Color.White
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 10.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    operacionesAbierto = false
+                    val directa = TransfermovilUssd.construirUltimasOperaciones(tipoOper, monedaOper)
+                    marcar(directa ?: "*444*48#")
+                }) { Text("Consultar", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { operacionesAbierto = false }) { Text("Cerrar") }
+            }
+        )
+    }
+
+    if (limiteMonedasAbierto) {
+        val tarjetaLimite = remember(modulo.id) {
+            Perfil.leer(context).tarjeta.replace("-", "").replace(" ", "")
+        }
+        AlertDialog(
+            onDismissRequest = { limiteMonedasAbierto = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("\uD83D\uDCCA", fontSize = 28.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Consultar l\u00edmite",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "\u00BFEn qu\u00E9 moneda quieres consultar?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (tarjetaLimite.length == 16 && tarjetaLimite.all { it.isDigit() }) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Desde la tarjeta \u2022\u2022\u2022\u2022 " + tarjetaLimite.takeLast(4),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(
+                            Triple("1", "CUP", "\uD83C\uDDE8\uD83C\uDDFA"),
+                            Triple("2", "CUC", "\uD83D\uDCB5"),
+                            Triple("3", "USD", "\uD83D\uDCB3")
+                        ).forEach { (num, nombre, emoji) ->
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .clickable {
+                                        limiteMonedasAbierto = false
+                                        val directa = TransfermovilUssd.construirLimite(num, tarjetaLimite)
+                                        marcar(directa ?: "*444*62#")
+                                    },
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 14.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(emoji, fontSize = 22.sp)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(nombre, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { limiteMonedasAbierto = false }) { Text("Cerrar") }
+            }
+        )
+    }
+
+    if (cambiarPinAbierto) {
+        var pinNuevo by remember { mutableStateOf("") }
+        var pinRepite by remember { mutableStateOf("") }
+        val pinOk = pinNuevo.length == 4 && pinNuevo.all { it.isDigit() } && pinNuevo == pinRepite
+        AlertDialog(
+            onDismissRequest = { cambiarPinAbierto = false },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("\uD83D\uDD11", fontSize = 28.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Cambiar PIN",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(
+                            "PIN nuevo (4 d\u00edgitos)",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = pinNuevo,
+                            onValueChange = { v -> if (v.length <= 4) pinNuevo = v },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(
+                            "Repite el PIN nuevo",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = pinRepite,
+                            onValueChange = { v -> if (v.length <= 4) pinRepite = v },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (pinRepite.isNotBlank() && pinNuevo != pinRepite) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Los PIN no coinciden",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFB3261E)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = pinOk,
+                    onClick = {
+                        cambiarPinAbierto = false
+                        val directa = TransfermovilUssd.construirCambiarPin(pinNuevo)
+                        marcar(directa ?: "*444*69#")
+                    }
+                ) { Text("Cambiar PIN", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { cambiarPinAbierto = false }) { Text("Cerrar") }
             }
         )
     }

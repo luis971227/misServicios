@@ -465,9 +465,23 @@ fun PantallaPagos(
 @Composable
 fun PantallaPagoElectricidad(
     onVolver: () -> Unit,
-    onPagar: (String) -> Unit
+    onPagar: (String) -> Unit,
+    servicio: String = "electricidad"
 ) {
+    val esFijo = servicio == "fijo"
+    val titulo = when (servicio) {
+        "fijo" -> "Pagar tel\u00e9fono fijo"
+        "gas" -> "Pagar gas"
+        else -> "Pagar electricidad"
+    }
+    val subtitulo = when (servicio) {
+        "fijo" -> "Pago directo de tu factura telef\u00f3nica"
+        "gas" -> "Pago directo de tu factura de gas"
+        else -> "Pago directo de tu factura"
+    }
+    val etiquetaContrato = if (esFijo) "N\u00famero del tel\u00e9fono fijo" else "N\u00famero del contrato (id de la factura)"
     var contrato by remember { mutableStateOf("") }
+    var importe by remember { mutableStateOf("") }
     var moneda by remember { mutableStateOf("CUP") }
     var monedaAbierto by remember { mutableStateOf(false) }
     var mensaje by remember { mutableStateOf<String?>(null) }
@@ -509,8 +523,8 @@ fun PantallaPagoElectricidad(
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Pagar electricidad", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text("Pago directo de tu factura", style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
+                    Text(titulo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.9f))
                 }
             }
         }
@@ -536,11 +550,21 @@ fun PantallaPagoElectricidad(
                     OutlinedTextField(
                         value = contrato,
                         onValueChange = { contrato = it },
-                        label = { Text("N\u00famero del contrato (id de la factura)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(etiquetaContrato, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (esFijo) {
+                        OutlinedTextField(
+                            value = importe,
+                            onValueChange = { importe = it },
+                            label = { Text("Importe (vac\u00edo = factura total)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                     Box {
                         OutlinedTextField(
                             value = moneda,
@@ -573,9 +597,11 @@ fun PantallaPagoElectricidad(
 
             Button(
                 onClick = {
-                    val cadena = TransfermovilUssd.construirPagoServicio(
-                        "electricidad", contrato, "", moneda, "total", "1", ""
-                    )
+                    val cadena = if (esFijo) {
+                        TransfermovilUssd.construirPagoServicio("fijo", contrato, importe, moneda, "total", "1", "")
+                    } else {
+                        TransfermovilUssd.construirPagoServicio(servicio, contrato, "", moneda, "total", "1", "")
+                    }
                     if (cadena == null) {
                         mensaje = "Escribe un n\u00famero de contrato v\u00e1lido (solo d\u00edgitos)"
                     } else {

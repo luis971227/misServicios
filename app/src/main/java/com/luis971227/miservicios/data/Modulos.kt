@@ -246,6 +246,8 @@ object Modulos {
                 descripcion = "Pago del servicio telefónico.",
                 codigos = listOf("*444*42#"),
                 ocultarCodigos = true,
+                inicio = "fijo",
+                pantalla = "pagos",
                 color = 0xFF0EA5E9
             ),
             OpcionMenu(
@@ -282,6 +284,7 @@ object Modulos {
                 descripcion = "Enviar o cobrar un giro postal.",
                 codigos = listOf("*444*64#"),
                 ocultarCodigos = true,
+                pantalla = "giro",
                 color = 0xFF8B5CF6
             ),
             OpcionMenu(
