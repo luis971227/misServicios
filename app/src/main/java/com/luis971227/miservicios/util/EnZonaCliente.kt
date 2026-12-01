@@ -4,6 +4,7 @@ import android.content.Context
 import com.luis971227.miservicios.R
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.math.BigDecimal
 import java.net.HttpURLConnection
@@ -13,10 +14,13 @@ import java.net.URLEncoder
 import java.security.KeyFactory
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.security.cert.CertificateFactory
 import java.security.interfaces.RSAPublicKey
 import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 import javax.crypto.Cipher
+import javax.crypto.spec.OAEPParameterSpec
+import javax.crypto.spec.PSource
 
 /**
  * Cliente de la API personal de EnZona (https://api.enzona.net), con la sesion de la persona.
@@ -285,6 +289,96 @@ object EnZonaCliente {
             throw Exception("El QR no es un codigo de EnZona")
         }
         return validar(get(context, "$API/qr/v1.0.0/qr/${URLEncoder.encode(limpio, "UTF-8")}?cash_advance=false"))
+    }
+
+    // ---------------- tarjetas: coordenadas, bancos, alta, predeterminada, baja ----------------
+
+    /** Celdas al azar de la tarjeta de coordenadas y del PIN (otras en cada peticion). */
+    fun coordenadas(context: Context): JSONObject {
+        return validar(get(context, "$API/nomenclator/v1.0.0/nomenclator/coordinates"))
+            .optJSONObject("coordinates") ?: JSONObject()
+    }
+
+    /** Catalogo de bancos con su certificado X.509 (base64 DER). */
+    fun bancos(context: Context): JSONArray {
+        return validar(get(context, "$API/nomenclator/v1.0.0/nomenclator/banks"))
+            .optJSONArray("banks") ?: JSONArray()
+    }
+
+    /**
+     * Vincula una tarjeta a la cuenta. [respuestas] es lo tecleado para C1, C2, P1 y P2, en ese orden.
+     * La cadena va cifrada en RSA-OAEP-SHA1 con el certificado del banco; el PAN, en PKCS#1 con la clave de EnZona.
+     */
+    fun agregarTarjeta(
+        context: Context, pan: String, vencimiento: String, titular: String,
+        certificadoBanco: String, coords: JSONObject, respuestas: List<String>
+    ) {
+        val panLimpio = pan.replace(" ", "").replace("-", "")
+        if (panLimpio.length != 16 || panLimpio.any { it !in '0'..'9' }) throw Exception("La tarjeta debe tener 16 digitos")
+        if (vencimiento.length != 4 || vencimiento.any { it !in '0'..'9' }) throw Exception("El vencimiento debe ser MMAA (4 digitos)")
+        if (titular.isBlank()) throw Exception("Falta el titular de la tarjeta")
+        val etiquetas = listOf("C1", "C2", "P1", "P2")
+        if (respuestas.size != 4 || respuestas.any { it.isEmpty() || it.any { c -> c !in '0'..'9' } }) {
+            throw Exception("Las coordenadas y el PIN deben ser digitos")
+        }
+        val cadena = etiquetas.mapIndexed { i, e -> coords.optString(e) + respuestas[i] }.joinToString("")
+        val cuerpo = JSONObject()
+        cuerpo.put("pan", cifrarRsa(context, panLimpio))
+        cuerpo.put("cardholder", titular)
+        cuerpo.put("expdate", vencimiento)
+        cuerpo.put("cadenaEncript", cifrarOaep(claveDeCertificado(certificadoBanco), cadena))
+        cuerpo.put("CM", "")
+        cuerpo.put("userName", sub(context) ?: throw Exception("Sesion no valida"))
+        val (codigo, texto) = post(context, "$API/coremz/1.0.2/card", cuerpo.toString())
+        if (codigo !in 200..299) throw Exception(mensajeFallo(texto, codigo))
+    }
+
+    /** Marca una tarjeta como predeterminada. */
+    fun tarjetaPredeterminada(context: Context, tarjetaUuid: String) {
+        val cuerpo = JSONObject()
+        cuerpo.put("funding_source_uuid", tarjetaUuid)
+        val (codigo, texto) = post(context, "$API/cards/v1.0.0/cards/default", cuerpo.toString())
+        if (codigo !in 200..299) throw Exception(mensajeFallo(texto, codigo))
+    }
+
+    /** Quita una tarjeta de la cuenta. */
+    fun quitarTarjeta(context: Context, tarjetaUuid: String) {
+        val p = prefs(context)
+        repeat(2) { intento ->
+            val conn = abrir("$API/cards/v1.0.0/cards/${URLEncoder.encode(tarjetaUuid, "UTF-8")}/delete", p.getString("access_token", ""))
+            conn.requestMethod = "DELETE"
+            val codigo = conn.responseCode
+            val texto = cuerpoDe(conn)
+            if (codigo == 401 && intento == 0) {
+                if (!refrescar(context)) throw Exception("Tu sesion de EnZona expiro. Inicia sesion de nuevo.")
+                return@repeat
+            }
+            if (codigo !in 200..299) throw Exception(mensajeFallo(texto, codigo))
+            return
+        }
+        throw Exception("No se pudo quitar la tarjeta")
+    }
+
+    /** Clave RSA publica dentro de un certificado X.509 (base64 DER) del catalogo de bancos. */
+    fun claveDeCertificado(certificado: String): RSAPublicKey {
+        val der = try {
+            Base64.getDecoder().decode(certificado.filterNot(Char::isWhitespace))
+        } catch (_: IllegalArgumentException) {
+            throw Exception("El certificado del banco no es valido")
+        }
+        return try {
+            val cert = CertificateFactory.getInstance("X.509").generateCertificate(ByteArrayInputStream(der))
+            cert.publicKey as RSAPublicKey
+        } catch (_: Exception) {
+            throw Exception("El certificado del banco no se pudo leer")
+        }
+    }
+
+    /** RSA-OAEP-SHA1/MGF1 con la clave del banco, para la cadena de coordenadas y PIN. */
+    fun cifrarOaep(clave: RSAPublicKey, texto: String): String {
+        val oaep = Cipher.getInstance("RSA/ECB/OAEPWithSHA-1AndMGF1Padding")
+        oaep.init(Cipher.ENCRYPT_MODE, clave, OAEPParameterSpec("SHA-1", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT), SecureRandom())
+        return Base64.getEncoder().encodeToString(oaep.doFinal(texto.toByteArray(Charsets.UTF_8)))
     }
 
     // ---------------- dinero ----------------

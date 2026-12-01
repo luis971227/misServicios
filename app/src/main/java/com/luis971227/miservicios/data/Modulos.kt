@@ -430,6 +430,15 @@ object Modulos {
                 pantalla = "enzona",
                 inicio = "qr",
                 color = 0xFF059669
+            ),
+            OpcionMenu(
+                id = "enzona-tarjetas",
+                titulo = "Mis tarjetas",
+                emoji = "\ud83d\udd17",
+                descripcion = "Vincula una tarjeta nueva con tu tarjeta de coordenadas, marcala predeterminada o quit\u00e1la.",
+                pantalla = "enzona",
+                inicio = "tarjetas",
+                color = 0xFFB45309
             )
         ),
         nota = "EnZona funciona por internet con tu cuenta de la app oficial de EnZona (necesitas cuenta creada con tarjetas vinculadas). Tus claves se escriben solo en la p\u00e1gina de EnZona; misServicios no las ve."
