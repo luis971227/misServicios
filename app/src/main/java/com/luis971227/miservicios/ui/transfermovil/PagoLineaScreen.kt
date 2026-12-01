@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -63,14 +65,14 @@ fun PantallaPagoLinea(
     var monedaAbierto by remember { mutableStateOf(false) }
     var aux by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
-    var origen by remember { mutableStateOf("") }
+    var comercio by remember { mutableStateOf("") }
     var mensaje by remember { mutableStateOf<String?>(null) }
 
     BackHandler { onVolver() }
 
     val colorAccion = Color(Modulos.tmv.colorB.toInt())
 
-    fun aplicarDatos(id: String, importe: String, monedaQr: String, prov: String, auxQr: String): Boolean {
+    fun aplicarDatos(id: String, importe: String, monedaQr: String, prov: String, auxQr: String, titulo: String = ""): Boolean {
         if (id.isBlank() || prov.isBlank()) return false
         val importeLimpio = importe.replace(",", ".").trim()
         val entero = importeLimpio.substringBefore(".")
@@ -86,6 +88,7 @@ fun PantallaPagoLinea(
             }
             aux = auxQr
             monto = ""
+            comercio = titulo
             mensaje = "El QR trae importe con centavos: escr\u00edbelo a mano (solo d\u00edgitos)"
             return true
         }
@@ -98,6 +101,7 @@ fun PantallaPagoLinea(
         }
         proveedor = prov
         aux = auxQr
+        comercio = titulo
         mensaje = null
         return true
     }
@@ -125,7 +129,8 @@ fun PantallaPagoLinea(
                 val monedaQr = obj.optString("moneda", "CUP")
                 val prov = obj.optString("numero_proveedor")
                 val auxQr = obj.optString("version", "")
-                if (aplicarDatos(id, importe, monedaQr, prov, auxQr)) return true
+                val titulo = obj.optString("titulo", "")
+                if (aplicarDatos(id, importe, monedaQr, prov, auxQr, titulo)) return true
             } catch (e: Exception) {
             }
         }
@@ -143,6 +148,7 @@ fun PantallaPagoLinea(
     val escaner = rememberLauncherForActivityResult(ScanContract()) { resultado ->
         val texto = resultado.contents ?: return@rememberLauncherForActivityResult
         if (!parsearQrPago(texto)) {
+            comercio = ""
             mensaje = "Este QR no es de pago en l\u00ednea de Transferm\u00f3vil; llena los datos a mano"
         }
     }
@@ -199,7 +205,12 @@ fun PantallaPagoLinea(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("\ud83d\udcf7", fontSize = 18.sp)
+                    Icon(
+                        Icons.Outlined.QrCodeScanner,
+                        contentDescription = "Escanear QR del comercio",
+                        tint = Color(0xFF00564B),
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
             }
         }
@@ -222,14 +233,14 @@ fun PantallaPagoLinea(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
-                    OutlinedTextField(
-                        value = cuenta,
-                        onValueChange = { cuenta = it },
-                        label = { Text("N\u00famero de transacci\u00f3n o cuenta del comercio", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (comercio.isNotBlank()) {
+                        Text(
+                            "\ud83c\udfea " + comercio + " \u00b7 proveedor " + proveedor,
+                            color = Color(0xFF047857),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     OutlinedTextField(
                         value = proveedor,
                         onValueChange = { proveedor = it },
@@ -284,14 +295,6 @@ fun PantallaPagoLinea(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
-                        value = origen,
-                        onValueChange = { origen = it },
-                        label = { Text("Tu tarjeta de origen (opcional)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                     mensaje?.let {
                         Text(it, color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
                     }
@@ -300,6 +303,10 @@ fun PantallaPagoLinea(
 
             Button(
                 onClick = {
+                    if (cuenta.isBlank() || proveedor.isBlank()) {
+                        mensaje = "Escanea primero el QR del comercio: trae los datos del pago"
+                        return@Button
+                    }
                     val cadena = TransfermovilUssd.construirPagoEnLinea(
                         banco = "03",
                         cuenta = cuenta,
@@ -307,11 +314,10 @@ fun PantallaPagoLinea(
                         moneda = moneda,
                         proveedor = proveedor,
                         aux = aux,
-                        pin = pin,
-                        origen = origen
+                        pin = pin
                     )
                     if (cadena == null) {
-                        mensaje = "Revisa los datos: transacci\u00f3n, proveedor e importe solo d\u00edgitos y el PIN de 4 o 5"
+                        mensaje = "Revisa los datos: importe solo d\u00edgitos y el PIN de 4 o 5"
                     } else {
                         onPagar(cadena)
                     }
