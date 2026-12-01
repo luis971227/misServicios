@@ -31,6 +31,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -62,6 +63,7 @@ import com.luis971227.miservicios.util.CapturaVertical
 import com.luis971227.miservicios.util.EnZonaCliente
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -279,21 +281,21 @@ fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
                 "Conecta tu cuenta de EnZona",
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
-                color = Color(0xFF0F172A),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 24.dp)
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 "EnZona funciona por internet. Si no tienes cuenta, toca el botón y en la página de EnZona pulsa «Registrar ahora» para crearla con tu correo y tu teléfono; después vincula tus tarjetas desde la opción «Mis tarjetas», todo sin salir de misServicios. Tus claves se escriben solo en la página de EnZona.",
                 fontSize = 14.sp,
-                color = Color(0xFF475569),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 28.dp)
             )
             Spacer(Modifier.height(24.dp))
             if (canjeando) {
                 CircularProgressIndicator(color = acento)
                 Spacer(Modifier.height(12.dp))
-                Text("Abriendo tu sesión...", fontSize = 13.sp, color = Color(0xFF475569))
+                Text("Abriendo tu sesión...", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Button(
                     onClick = {
@@ -400,7 +402,7 @@ fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             if (correo.isNotBlank()) {
-                Text(correo, fontSize = 12.sp, color = Color(0xFF64748B), modifier = Modifier.fillMaxWidth())
+                Text(correo, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -482,9 +484,9 @@ private fun GuiaPaso(numero: String, titulo: String, texto: String) {
         }
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(3.dp))
-            Text(texto, fontSize = 13.sp, color = Color(0xFF475569), lineHeight = 18.sp)
+            Text(texto, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 18.sp)
         }
     }
 }
@@ -552,14 +554,14 @@ private fun SeccionSaldo(tarjetas: List<TarjetaZ>, saldos: Map<String, String>, 
         "💳 Mis tarjetas",
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
-        color = Color(0xFF0F172A),
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(vertical = 8.dp)
     )
     if (tarjetas.isEmpty()) {
         Text(
             "No hay tarjetas vinculadas en tu cuenta EnZona. Vincúlalas desde la app oficial de EnZona.",
             fontSize = 13.sp,
-            color = Color(0xFF475569)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
     tarjetas.forEach { t ->
@@ -568,7 +570,7 @@ private fun SeccionSaldo(tarjetas: List<TarjetaZ>, saldos: Map<String, String>, 
                 .fillMaxWidth()
                 .padding(vertical = 6.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFFF1F5F9))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -578,14 +580,14 @@ private fun SeccionSaldo(tarjetas: List<TarjetaZ>, saldos: Map<String, String>, 
                 ) { Text("🏦", fontSize = 18.sp) }
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(t.banco, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
-                    Text("•••• ${t.last4} · ${t.moneda}", fontSize = 12.sp, color = Color(0xFF475569))
+                    Text(t.banco, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("•••• ${t.last4} · ${t.moneda}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(
                     saldos[t.uuid] ?: "…",
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
-                    color = if (saldos[t.uuid] != null) verdeOk else Color(0xFF94A3B8)
+                    color = if (saldos[t.uuid] != null) verdeOk else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -612,11 +614,11 @@ private fun SeccionTransferir(
 
     val tarjetaOrigen = tarjetas.firstOrNull { it.uuid == origen }
 
-    Text("💸 Transferir desde EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F172A), modifier = Modifier.padding(vertical = 8.dp))
+    Text("💸 Transferir desde EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 8.dp))
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF8FAFC)).padding(14.dp)
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp)
     ) {
-        Text("Tarjeta de origen", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+        Text("Tarjeta de origen", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(6.dp))
         if (tarjetas.isEmpty()) {
             Text("No tienes tarjetas en tu cuenta EnZona.", fontSize = 13.sp, color = rojoMal)
@@ -635,7 +637,7 @@ private fun SeccionTransferir(
                 Text(if (elegida) "🔵" else "⚪", fontSize = 14.sp)
                 Spacer(Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("${t.banco} •••• ${t.last4}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                    Text("${t.banco} •••• ${t.last4}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     Text(saldos[t.uuid] ?: t.moneda, fontSize = 11.sp, color = verdeOk)
                 }
             }
@@ -663,12 +665,17 @@ private fun SeccionTransferir(
                 enviando = true
                 alcance.launch {
                     try {
+                        var listo = false
                         withContext(Dispatchers.IO) {
-                            EnZonaCliente.transferirTarjeta(
-                                context, origen, panDestino, telefono,
-                                importe, tarjetaOrigen.moneda, descripcion, pin
-                            )
+                            withTimeoutOrNull(60000L) {
+                                EnZonaCliente.transferirTarjeta(
+                                    context, origen, panDestino, telefono,
+                                    importe, tarjetaOrigen.moneda, descripcion, pin
+                                )
+                                listo = true
+                            }
                         }
+                        if (!listo) throw Exception("EnZona tardó demasiado en responder. NO reintentes sin revisar: la transferencia pudo salir; verifica el saldo o el historial.")
                         alListo("✅ Transferencia enviada")
                         panDestino = ""; telefono = ""; importe = ""; descripcion = ""; pin = ""
                     } catch (e: Exception) {
@@ -706,25 +713,25 @@ private fun SeccionQr(
     var enviando by remember { mutableStateOf(false) }
     var errorLocal by remember { mutableStateOf("") }
 
-    Text("📷 Pagar con QR de EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F172A), modifier = Modifier.padding(vertical = 8.dp))
+    Text("📷 Pagar con QR de EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 8.dp))
 
     resuelto?.let { r ->
         Column(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(verdeOk.copy(alpha = 0.10f)).padding(12.dp)
         ) {
             Text("🏪 ${r.nombre.ifBlank { "Comercio o persona" }}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = verdeOk)
-            if (r.importe.isNotBlank()) Text("Importe del QR: ${r.importe} ${r.moneda}", fontSize = 12.sp, color = Color(0xFF065F46))
-            if (r.descripcion.isNotBlank()) Text(r.descripcion, fontSize = 12.sp, color = Color(0xFF065F46))
+            if (r.importe.isNotBlank()) Text("Importe del QR: ${r.importe} ${r.moneda}", fontSize = 12.sp, color = verdeOk)
+            if (r.descripcion.isNotBlank()) Text(r.descripcion, fontSize = 12.sp, color = verdeOk)
         }
         Spacer(Modifier.height(10.dp))
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF8FAFC)).padding(14.dp)
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp)
     ) {
-        Text("Código de pago", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+        Text("Código de pago", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (resuelto != null) {
-            Text(resuelto.codigo, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+            Text(resuelto.codigo, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         }
         Spacer(Modifier.height(6.dp))
         OutlinedButton(
@@ -737,7 +744,7 @@ private fun SeccionQr(
             Text("Escanear QR del comercio", color = acento, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(12.dp))
-        Text("Tarjeta de origen", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+        Text("Tarjeta de origen", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
         tarjetas.forEach { t ->
             val elegida = t.uuid == origen
             Row(
@@ -750,7 +757,7 @@ private fun SeccionQr(
             ) {
                 Text(if (elegida) "🔵" else "⚪", fontSize = 14.sp)
                 Spacer(Modifier.width(8.dp))
-                Text("${t.banco} •••• ${t.last4} · ${t.moneda}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                Text("${t.banco} •••• ${t.last4} · ${t.moneda}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -771,12 +778,17 @@ private fun SeccionQr(
                 alcance.launch {
                     try {
                         val moneda = tarjetas.firstOrNull { it.uuid == origen }?.moneda ?: "CUP"
+                        var listo = false
                         withContext(Dispatchers.IO) {
-                            EnZonaCliente.pagarCodigo(
-                                context, origen, resuelto.codigo, "", importe, moneda,
-                                resuelto.descripcion, pin
-                            )
+                            withTimeoutOrNull(60000L) {
+                                EnZonaCliente.pagarCodigo(
+                                    context, origen, resuelto.codigo, "", importe, moneda,
+                                    resuelto.descripcion, pin
+                                )
+                                listo = true
+                            }
                         }
+                        if (!listo) throw Exception("EnZona tardó demasiado en responder. NO repitas el pago sin revisar: pudo salir; verifica el saldo o el historial.")
                         alListo("✅ Pago realizado")
                         importe = ""; pin = ""
                         alLimpiar()
@@ -844,13 +856,13 @@ private fun SeccionTarjetas(
         }
     }
 
-    Text("💳 Mis tarjetas de EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F172A), modifier = Modifier.padding(vertical = 8.dp))
+    Text("💳 Mis tarjetas de EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 8.dp))
 
     if (tarjetas.isEmpty()) {
         Text(
             "No hay tarjetas vinculadas a\u00fan. A\u00f1ade la tuya abajo con tu tarjeta de coordenadas.",
             fontSize = 13.sp,
-            color = Color(0xFF475569)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
     tarjetas.forEach { t ->
@@ -859,13 +871,13 @@ private fun SeccionTarjetas(
                 .fillMaxWidth()
                 .padding(vertical = 4.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFFF1F5F9))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("${t.banco} •••• ${t.last4}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
-                Text("${t.moneda} · ${t.titular.ifBlank { "tarjeta" }}", fontSize = 11.sp, color = Color(0xFF475569))
+                Text("${t.banco} •••• ${t.last4}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text("${t.moneda} · ${t.titular.ifBlank { "tarjeta" }}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
                 "⭐",
@@ -907,21 +919,21 @@ private fun SeccionTarjetas(
     }
 
     Spacer(Modifier.height(10.dp))
-    Text("➕ Añadir una tarjeta", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+    Text("➕ Añadir una tarjeta", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
     Text(
         "Ten a mano tu tarjeta bancaria y su PIN: EnZona pedirá 2 celdas de la tarjeta de coordenadas y 2 posiciones del PIN.",
         fontSize = 12.sp,
-        color = Color(0xFF475569),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(vertical = 4.dp)
     )
     Column(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF8FAFC)).padding(14.dp)
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp)
     ) {
         if (bancos.isEmpty() && errorLocal.isBlank()) {
-            Text("Cargando bancos...", fontSize = 12.sp, color = Color(0xFF94A3B8))
+            Text("Cargando bancos...", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (bancos.isNotEmpty()) {
-            Text("Banco", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+            Text("Banco", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
                 bancos.forEachIndexed { i, (nom, _) ->
@@ -930,11 +942,11 @@ private fun SeccionTarjetas(
                         nom,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (elegido) Color.White else Color(0xFF0F172A),
+                        color = if (elegido) Color.White else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .padding(end = 6.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (elegido) acento else Color(0xFFE2E8F0))
+                            .background(if (elegido) acento else MaterialTheme.colorScheme.surfaceVariant)
                             .clickable { bancoIdx = i }
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     )
@@ -950,7 +962,7 @@ private fun SeccionTarjetas(
         Spacer(Modifier.height(12.dp))
         val c = coords
         if (c != null) {
-            Text("Tarjeta de coordenadas y PIN", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+            Text("Tarjeta de coordenadas y PIN", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
             CampoZ(c.optString("C1", "Coordenada 1"), r1, { r1 = it.take(2) }, KeyboardType.Number)
             Spacer(Modifier.height(8.dp))
@@ -960,7 +972,7 @@ private fun SeccionTarjetas(
             Spacer(Modifier.height(8.dp))
             CampoZ(c.optString("P2", "Posición PIN 2"), r4, { r4 = it.take(1) }, KeyboardType.Number)
         } else if (errorLocal.isBlank()) {
-            Text("Cargando coordenadas...", fontSize = 12.sp, color = Color(0xFF94A3B8))
+            Text("Cargando coordenadas...", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (errorLocal.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
@@ -974,20 +986,28 @@ private fun SeccionTarjetas(
                 if (bancoIdx < 0 || bancoIdx >= bancos.size) { errorLocal = "Elige el banco de la tarjeta"; return@Button }
                 if (c2 == null) { errorLocal = "Las coordenadas aún no cargaron"; return@Button }
                 ocupado = true
+                errorLocal = ""
                 alcance.launch {
                     try {
+                        var listo = false
                         withContext(Dispatchers.IO) {
-                            EnZonaCliente.agregarTarjeta(
-                                context, pan, vencimiento, titular,
-                                bancos[bancoIdx].second, c2, listOf(r1, r2, r3, r4)
-                            )
+                            withTimeoutOrNull(60000L) {
+                                EnZonaCliente.agregarTarjeta(
+                                    context, pan, vencimiento, titular,
+                                    bancos[bancoIdx].second, c2, listOf(r1, r2, r3, r4)
+                                )
+                                listo = true
+                            }
                         }
+                        if (!listo) throw Exception("EnZona tardó demasiado en responder. Revisa tu internet e inténtalo de nuevo (la tarjeta pudo quedar vinculada; revísalo en la lista de arriba).")
                         alListo("✅ Tarjeta enviada a EnZona; si los datos coinciden queda vinculada")
                         pan = ""; vencimiento = ""; r1 = ""; r2 = ""; r3 = ""; r4 = ""
                         coords = withContext(Dispatchers.IO) { EnZonaCliente.coordenadas(context) }
                         alRefrescar()
                     } catch (e: Exception) {
-                        alError(e.message ?: "No se pudo añadir la tarjeta")
+                        val texto = e.message ?: "No se pudo añadir la tarjeta"
+                        errorLocal = texto
+                        alError(texto)
                     } finally { ocupado = false }
                 }
             },
@@ -996,8 +1016,13 @@ private fun SeccionTarjetas(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().height(52.dp)
         ) {
-            if (ocupado) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
-            else Text("🔗 Vincular tarjeta", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            if (ocupado) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Vinculando... espera unos segundos", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            } else {
+                Text("🔗 Vincular tarjeta", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

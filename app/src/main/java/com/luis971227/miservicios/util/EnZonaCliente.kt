@@ -171,7 +171,7 @@ object EnZonaCliente {
     private fun abrir(url: String, tokens: String?): HttpURLConnection {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 15000
-        conn.readTimeout = 30000
+        conn.readTimeout = 20000
         if (!tokens.isNullOrBlank()) conn.setRequestProperty("Authorization", "Bearer $tokens")
         conn.setRequestProperty("accept", "application/json")
         conn.setRequestProperty("Version", VERSION_APP)
@@ -181,15 +181,20 @@ object EnZonaCliente {
     private fun cuerpoDe(conn: HttpURLConnection): String {
         val flujo = if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream
             ?: return ""
+        val total = conn.contentLengthLong
         val salida = ByteArrayOutputStream()
         val bufer = ByteArray(8192)
         try {
             while (true) {
+                if (total > 0 && salida.size() >= total) break
                 val leidos = flujo.read(bufer)
                 if (leidos < 0) break
                 salida.write(bufer, 0, leidos)
+                if (total > 0 && salida.size() >= total) break
                 if (salida.size() > 8 * 1024 * 1024) break
             }
+        } catch (_: java.net.SocketTimeoutException) {
+            // En la red cubana la conexion puede no cerrarse nunca: con lo leido basta.
         } finally {
             try { flujo.close() } catch (_: Exception) {}
         }
