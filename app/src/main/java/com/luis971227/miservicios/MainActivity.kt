@@ -57,7 +57,7 @@ private fun licenciaValida(context: android.content.Context): Boolean {
 
 val PESTANAS = listOf(
     Pestana("etecsa", "ETECSA", "📱"),
-    Pestana("tmv", "Transfermóvil", "💳")
+    Pestana("tmv", "Transfermóvil", "💳"),
     Pestana("enzona", "EnZona", "💠")
 )
 
