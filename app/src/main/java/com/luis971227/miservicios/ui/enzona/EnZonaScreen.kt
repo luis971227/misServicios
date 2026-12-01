@@ -1,0 +1,689 @@
+package com.luis971227.miservicios.ui.enzona
+
+import android.content.Context
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.draw.clip
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
+import com.luis971227.miservicios.data.Modulos
+import com.luis971227.miservicios.ui.PantallaModulo
+import com.luis971227.miservicios.util.CapturaVertical
+import com.luis971227.miservicios.util.EnZonaCliente
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+private val colorA = Color(0xFF0D47A1)
+private val colorB = Color(0xFF1E88E5)
+private val acento = Color(0xFF1E88E5)
+private val verdeOk = Color(0xFF047857)
+private val rojoMal = Color(0xFFB91C1C)
+
+private data class TarjetaZ(
+    val uuid: String,
+    val last4: String,
+    val moneda: String,
+    val banco: String,
+    val titular: String
+)
+
+private data class QrResuelto(
+    val codigo: String,
+    val nombre: String,
+    val importe: String,
+    val moneda: String,
+    val descripcion: String
+)
+
+/** Pestaña raíz del módulo EnZona (mismo patrón que EtecsaScreen/TransfermovilScreen). */
+@Composable
+fun EnZonaScreen(onPantallaAbierta: (Boolean) -> Unit = {}) {
+    PantallaModulo(Modulos.enzona, onPantallaAbierta)
+}
+
+@Composable
+fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
+    val context = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    val prefs = context.getSharedPreferences("enzona", Context.MODE_PRIVATE)
+
+    var sesion by remember { mutableStateOf(EnZonaCliente.sesionActiva(context)) }
+    var loginWeb by remember { mutableStateOf(false) }
+    var verificador by remember { mutableStateOf("") }
+    var estado by remember { mutableStateOf("") }
+    var canjeando by remember { mutableStateOf(false) }
+
+    var nombre by remember { mutableStateOf("") }
+    var correo by remember { mutableStateOf("") }
+    var tarjetas by remember { mutableStateOf(listOf<TarjetaZ>()) }
+    var saldos by remember { mutableStateOf(mapOf<String, String>()) }
+    var cargando by remember { mutableStateOf(false) }
+    var mensaje by remember { mutableStateOf("") }
+    var mensajeOk by remember { mutableStateOf(false) }
+    var qrPendiente by remember { mutableStateOf<QrResuelto?>(null) }
+
+    val seccion = if (inicioId in listOf("saldo", "transferir", "qr")) inicioId else "saldo"
+
+    // ---------- carga de datos ----------
+    fun cargar() {
+        alcance.launch {
+            cargando = true
+            mensaje = ""
+            try {
+                val (nom, co) = withContext(Dispatchers.IO) {
+                    val c = EnZonaCliente.cuenta(context)
+                    (c.optString("name", "") + " " + c.optString("lastname", "")).trim() to c.optString("email", "")
+                }
+                nombre = nom
+                correo = co
+                val lista = withContext(Dispatchers.IO) {
+                    val arr: JSONArray = EnZonaCliente.tarjetas(context)
+                    val salida = mutableListOf<TarjetaZ>()
+                    for (i in 0 until arr.length()) {
+                        val fila = arr.getJSONObject(i)
+                        salida.add(
+                            TarjetaZ(
+                                uuid = fila.optString("funding_source_uuid", ""),
+                                last4 = fila.optString("last4", ""),
+                                moneda = fila.optString("currency", "CUP"),
+                                banco = fila.optString("bank_name", "Tarjeta"),
+                                titular = fila.optString("cardholder", "")
+                            )
+                        )
+                    }
+                    salida.filter { it.uuid.isNotBlank() }
+                }
+                tarjetas = lista
+                val mapa = mutableMapOf<String, String>()
+                withContext(Dispatchers.IO) {
+                    for (t in lista) {
+                        try {
+                            val s = EnZonaCliente.saldo(context, t.uuid)
+                            val disponible = s.optString("balance_available", "")
+                            if (disponible.isNotBlank()) mapa[t.uuid] = disponible + " " + (s.optString("currency", t.moneda))
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+                saldos = mapa
+            } catch (e: Exception) {
+                mensaje = e.message ?: "No se pudo leer tu cuenta"
+                mensajeOk = false
+            } finally {
+                cargando = false
+            }
+        }
+    }
+
+    LaunchedEffect(sesion) {
+        if (sesion) cargar()
+    }
+
+    // ---------- escáner QR ----------
+    val escaner = rememberLauncherForActivityResult(ScanContract()) { resultado ->
+        val texto = resultado.contents ?: return@rememberLauncherForActivityResult
+        alcance.launch {
+            cargando = true
+            mensaje = ""
+            try {
+                val resuelto = withContext(Dispatchers.IO) { EnZonaCliente.resolverQr(context, texto) }
+                val vendor = resuelto.optString("vendor_identity_code", "")
+                val qr = resuelto.optString("qr_code", "")
+                qrPendiente = QrResuelto(
+                    codigo = qr.ifBlank { vendor.ifBlank { texto.trim() } },
+                    nombre = resuelto.optString("name", "").ifBlank { resuelto.optString("merchant_name", "") },
+                    importe = resuelto.optString("amount", ""),
+                    moneda = resuelto.optString("currency", "CUP"),
+                    descripcion = resuelto.optString("description", "")
+                )
+            } catch (e: Exception) {
+                mensaje = e.message ?: "El QR no se pudo resolver"
+                mensajeOk = false
+            } finally {
+                cargando = false
+            }
+        }
+    }
+
+    // ---------- login con WebView ----------
+    BackHandler(enabled = loginWeb) { loginWeb = false }
+
+    if (loginWeb) {
+        val urlLogin = EnZonaCliente.urlAutorizacion(verificador, estado)
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Entra a tu cuenta EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text(
+                    "Cancelar",
+                    color = rojoMal,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { loginWeb = false }
+                )
+            }
+            AndroidView(
+                factory = { ctx ->
+                    WebView(ctx).apply {
+                        settings.javaScriptEnabled = true
+                        settings.domStorageEnabled = true
+                        webViewClient = object : WebViewClient() {
+                            override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
+                                if (url != null && EnZonaCliente.esCallback(url)) {
+                                    view?.stopLoading()
+                                    loginWeb = false
+                                    val codigo = EnZonaCliente.codigoDeCallback(url)
+                                    val estadoVuelta = EnZonaCliente.estadoDeCallback(url)
+                                    if (codigo.isNullOrBlank() || estadoVuelta != estado) {
+                                        mensaje = "El acceso fue cancelado"
+                                        mensajeOk = false
+                                        return true
+                                    }
+                                    canjeando = true
+                                    alcance.launch {
+                                        try {
+                                            withContext(Dispatchers.IO) { EnZonaCliente.canjear(context, codigo, verificador) }
+                                            sesion = true
+                                        } catch (e: Exception) {
+                                            mensaje = e.message ?: "No se pudo iniciar sesion"
+                                            mensajeOk = false
+                                        } finally {
+                                            canjeando = false
+                                        }
+                                    }
+                                    return true
+                                }
+                                return false
+                            }
+                        }
+                        loadUrl(urlLogin)
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+        return
+    }
+
+    if (!sesion) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CabeceraEnZona(titulo = "EnZona", subtitulo = "Tu monedero por internet", onVolver = onVolver)
+            Spacer(Modifier.height(28.dp))
+            Text("💠", fontSize = 54.sp)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Conecta tu cuenta de EnZona",
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                color = Color(0xFF0F172A),
+                modifier = Modifier.padding(horizontal = 24.dp)
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "EnZona funciona por internet con tu cuenta de la app oficial. Necesitas una cuenta EnZona creada con tarjetas vinculadas. Tus claves se escriben solo en la página de EnZona.",
+                fontSize = 14.sp,
+                color = Color(0xFF475569),
+                modifier = Modifier.padding(horizontal = 28.dp)
+            )
+            Spacer(Modifier.height(24.dp))
+            if (canjeando) {
+                CircularProgressIndicator(color = acento)
+                Spacer(Modifier.height(12.dp))
+                Text("Abriendo tu sesión...", fontSize = 13.sp, color = Color(0xFF475569))
+            } else {
+                Button(
+                    onClick = {
+                        verificador = EnZonaCliente.nuevoVerificador()
+                        estado = EnZonaCliente.nuevoEstado()
+                        loginWeb = true
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = acento),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.padding(horizontal = 28.dp).height(52.dp)
+                ) {
+                    Text("Iniciar sesión en EnZona", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (mensaje.isNotBlank()) {
+                Spacer(Modifier.height(16.dp))
+                Text(mensaje, color = rojoMal, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 28.dp))
+            }
+        }
+        return
+    }
+
+    // ---------- sesión activa ----------
+    Column(modifier = Modifier.fillMaxSize()) {
+        CabeceraEnZona(
+            titulo = "EnZona",
+            subtitulo = if (nombre.isNotBlank()) nombre else "Cuenta EnZona",
+            onVolver = onVolver
+        )
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
+        ) {
+            if (cargando) {
+                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp), horizontalArrangement = Arrangement.Center) {
+                    CircularProgressIndicator(color = acento, modifier = Modifier.size(30.dp))
+                }
+            }
+            if (mensaje.isNotBlank()) {
+                Text(
+                    mensaje,
+                    color = if (mensajeOk) verdeOk else rojoMal,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                )
+            }
+
+            when (seccion) {
+                "transferir" -> SeccionTransferir(
+                    tarjetas = tarjetas,
+                    saldos = saldos,
+                    alListo = { texto -> mensaje = texto; mensajeOk = true; cargar() },
+                    alError = { texto -> mensaje = texto; mensajeOk = false }
+                )
+                "qr" -> SeccionQr(
+                    tarjetas = tarjetas,
+                    resuelto = qrPendiente,
+                    alEscanear = {
+                        escaner.launch(
+                            ScanOptions()
+                                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                .setCaptureActivity(CapturaVertical::class.java)
+                                .setPrompt("Apunta al QR de EnZona")
+                                .setBeepEnabled(false)
+                        )
+                    },
+                    alListo = { texto -> mensaje = texto; mensajeOk = true; cargar() },
+                    alError = { texto -> mensaje = texto; mensajeOk = false },
+                    alLimpiar = { qrPendiente = null }
+                )
+                else -> SeccionSaldo(tarjetas = tarjetas, saldos = saldos, correo = correo)
+            }
+
+            Spacer(Modifier.height(20.dp))
+            OutlinedButton(
+                onClick = {
+                    EnZonaCliente.cerrarSesion(context)
+                    tarjetas = emptyList()
+                    saldos = emptyMap()
+                    nombre = ""
+                    correo = ""
+                    sesion = false
+                },
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().height(48.dp)
+            ) {
+                Text("Cerrar sesión", color = rojoMal, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(12.dp))
+            if (correo.isNotBlank()) {
+                Text(correo, fontSize = 12.sp, color = Color(0xFF64748B), modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun CabeceraEnZona(titulo: String, subtitulo: String, onVolver: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Brush.linearGradient(listOf(colorA, colorB)))
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.22f))
+                    .clickable { onVolver() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("←", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(titulo, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text(subtitulo, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeccionSaldo(tarjetas: List<TarjetaZ>, saldos: Map<String, String>, correo: String) {
+    Text(
+        "💳 Mis tarjetas",
+        fontWeight = FontWeight.Bold,
+        fontSize = 16.sp,
+        color = Color(0xFF0F172A),
+        modifier = Modifier.padding(vertical = 8.dp)
+    )
+    if (tarjetas.isEmpty()) {
+        Text(
+            "No hay tarjetas vinculadas en tu cuenta EnZona. Vincúlalas desde la app oficial de EnZona.",
+            fontSize = 13.sp,
+            color = Color(0xFF475569)
+        )
+    }
+    tarjetas.forEach { t ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFFF1F5F9))
+                .padding(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(acento.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) { Text("🏦", fontSize = 18.sp) }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(t.banco, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
+                    Text("•••• ${t.last4} · ${t.moneda}", fontSize = 12.sp, color = Color(0xFF475569))
+                }
+                Text(
+                    saldos[t.uuid] ?: "…",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = if (saldos[t.uuid] != null) verdeOk else Color(0xFF94A3B8)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeccionTransferir(
+    tarjetas: List<TarjetaZ>,
+    saldos: Map<String, String>,
+    alListo: (String) -> Unit,
+    alError: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    var origen by remember { mutableStateOf("") }
+    var panDestino by remember { mutableStateOf("") }
+    var telefono by remember { mutableStateOf("") }
+    var importe by remember { mutableStateOf("") }
+    var descripcion by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
+    var enviando by remember { mutableStateOf(false) }
+    var errorLocal by remember { mutableStateOf("") }
+
+    val tarjetaOrigen = tarjetas.firstOrNull { it.uuid == origen }
+
+    Text("💸 Transferir desde EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F172A), modifier = Modifier.padding(vertical = 8.dp))
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF8FAFC)).padding(14.dp)
+    ) {
+        Text("Tarjeta de origen", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+        Spacer(Modifier.height(6.dp))
+        if (tarjetas.isEmpty()) {
+            Text("No tienes tarjetas en tu cuenta EnZona.", fontSize = 13.sp, color = rojoMal)
+        }
+        tarjetas.forEach { t ->
+            val elegida = t.uuid == origen
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (elegida) acento.copy(alpha = 0.12f) else Color.Transparent)
+                    .clickable { origen = t.uuid }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(if (elegida) "🔵" else "⚪", fontSize = 14.sp)
+                Spacer(Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("${t.banco} •••• ${t.last4}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                    Text(saldos[t.uuid] ?: t.moneda, fontSize = 11.sp, color = verdeOk)
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        CampoZ("Tarjeta del destinatario (16 dígitos)", panDestino, { panDestino = it.take(19) }, KeyboardType.Number)
+        Spacer(Modifier.height(8.dp))
+        CampoZ("Celular del destinatario", telefono, { telefono = it.take(8) }, KeyboardType.Phone)
+        Spacer(Modifier.height(8.dp))
+        CampoZ("Importe", importe, { importe = it }, KeyboardType.Decimal)
+        Spacer(Modifier.height(8.dp))
+        CampoZ("Concepto (opcional)", descripcion, { descripcion = it }, KeyboardType.Text)
+        Spacer(Modifier.height(8.dp))
+        CampoZ("Contraseña de pago (6 dígitos)", pin, { pin = it.take(6) }, KeyboardType.NumberPassword, secreto = true)
+        if (errorLocal.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(errorLocal, color = rojoMal, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = {
+                errorLocal = ""
+                if (origen.isBlank()) { errorLocal = "Elige la tarjeta de origen"; return@Button }
+                if (tarjetaOrigen == null) { errorLocal = "Tarjeta de origen no válida"; return@Button }
+                enviando = true
+                alcance.launch {
+                    try {
+                        withContext(Dispatchers.IO) {
+                            EnZonaCliente.transferirTarjeta(
+                                context, origen, panDestino, telefono,
+                                importe, tarjetaOrigen.moneda, descripcion, pin
+                            )
+                        }
+                        alListo("✅ Transferencia enviada")
+                        panDestino = ""; telefono = ""; importe = ""; descripcion = ""; pin = ""
+                    } catch (e: Exception) {
+                        alError(e.message ?: "No se pudo transferir")
+                    } finally {
+                        enviando = false
+                    }
+                }
+            },
+            enabled = !enviando,
+            colors = ButtonDefaults.buttonColors(containerColor = acento),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp)
+        ) {
+            if (enviando) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
+            else Text("💸 Transferir ahora", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun SeccionQr(
+    tarjetas: List<TarjetaZ>,
+    resuelto: QrResuelto?,
+    alEscanear: () -> Unit,
+    alListo: (String) -> Unit,
+    alError: (String) -> Unit,
+    alLimpiar: () -> Unit
+) {
+    val context = LocalContext.current
+    val alcance = rememberCoroutineScope()
+    var origen by remember { mutableStateOf("") }
+    var importe by remember { mutableStateOf("") }
+    var pin by remember { mutableStateOf("") }
+    var enviando by remember { mutableStateOf(false) }
+    var errorLocal by remember { mutableStateOf("") }
+
+    Text("📷 Pagar con QR de EnZona", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0F172A), modifier = Modifier.padding(vertical = 8.dp))
+
+    resuelto?.let { r ->
+        Column(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(verdeOk.copy(alpha = 0.10f)).padding(12.dp)
+        ) {
+            Text("🏪 ${r.nombre.ifBlank { "Comercio o persona" }}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = verdeOk)
+            if (r.importe.isNotBlank()) Text("Importe del QR: ${r.importe} ${r.moneda}", fontSize = 12.sp, color = Color(0xFF065F46))
+            if (r.descripcion.isNotBlank()) Text(r.descripcion, fontSize = 12.sp, color = Color(0xFF065F46))
+        }
+        Spacer(Modifier.height(10.dp))
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFF8FAFC)).padding(14.dp)
+    ) {
+        Text("Código de pago", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+        if (resuelto != null) {
+            Text(resuelto.codigo, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+        }
+        Spacer(Modifier.height(6.dp))
+        OutlinedButton(
+            onClick = alEscanear,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(46.dp)
+        ) {
+            Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = acento)
+            Spacer(Modifier.width(8.dp))
+            Text("Escanear QR del comercio", color = acento, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("Tarjeta de origen", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF475569))
+        tarjetas.forEach { t ->
+            val elegida = t.uuid == origen
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(if (elegida) acento.copy(alpha = 0.12f) else Color.Transparent)
+                    .clickable { origen = t.uuid }
+                    .padding(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Text(if (elegida) "🔵" else "⚪", fontSize = 14.sp)
+                Spacer(Modifier.width(8.dp))
+                Text("${t.banco} •••• ${t.last4} · ${t.moneda}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        CampoZ("Importe", importe, { importe = it }, KeyboardType.Decimal)
+        Spacer(Modifier.height(8.dp))
+        CampoZ("Contraseña de pago (6 dígitos)", pin, { pin = it.take(6) }, KeyboardType.NumberPassword, secreto = true)
+        if (errorLocal.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(errorLocal, color = rojoMal, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(14.dp))
+        Button(
+            onClick = {
+                errorLocal = ""
+                if (resuelto == null) { errorLocal = "Escanea primero el QR de EnZona"; return@Button }
+                if (origen.isBlank()) { errorLocal = "Elige la tarjeta de origen"; return@Button }
+                enviando = true
+                alcance.launch {
+                    try {
+                        val moneda = tarjetas.firstOrNull { it.uuid == origen }?.moneda ?: "CUP"
+                        withContext(Dispatchers.IO) {
+                            EnZonaCliente.pagarCodigo(
+                                context, origen, resuelto.codigo, "", importe, moneda,
+                                resuelto.descripcion, pin
+                            )
+                        }
+                        alListo("✅ Pago realizado")
+                        importe = ""; pin = ""
+                        alLimpiar()
+                    } catch (e: Exception) {
+                        alError(e.message ?: "No se pudo pagar")
+                    } finally {
+                        enviando = false
+                    }
+                }
+            },
+            enabled = !enviando,
+            colors = ButtonDefaults.buttonColors(containerColor = acento),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(52.dp)
+        ) {
+            if (enviando) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp))
+            else Text("🛒 Pagar ahora", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun CampoZ(
+    etiqueta: String,
+    valor: String,
+    alCambiar: (String) -> Unit,
+    tipo: KeyboardType,
+    secreto: Boolean = false
+) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = alCambiar,
+        label = { Text(etiqueta, fontSize = 13.sp) },
+        singleLine = true,
+        visualTransformation = if (secreto) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = tipo),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = acento,
+            focusedLabelColor = acento,
+            cursorColor = acento
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
+}

@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import com.luis971227.miservicios.ui.enzona.EnZonaScreen
 import com.luis971227.miservicios.ui.etecsa.EtecsaScreen
 import com.luis971227.miservicios.ui.transfermovil.TransfermovilScreen
 import com.luis971227.miservicios.ui.theme.MisServiciosTheme
@@ -57,6 +58,7 @@ private fun licenciaValida(context: android.content.Context): Boolean {
 val PESTANAS = listOf(
     Pestana("etecsa", "ETECSA", "📱"),
     Pestana("tmv", "Transfermóvil", "💳")
+    Pestana("enzona", "EnZona", "💠")
 )
 
 class MainActivity : ComponentActivity() {
@@ -237,6 +239,7 @@ fun App() {
         ) {
             when (pestana) {
                 "tmv" -> TransfermovilScreen(onPantallaAbierta = { pantallaAbierta = it })
+                "enzona" -> EnZonaScreen(onPantallaAbierta = { pantallaAbierta = it })
                 else -> EtecsaScreen(onPantallaAbierta = { pantallaAbierta = it })
             }
         }

@@ -396,5 +396,44 @@ object Modulos {
         nota = "Elige tu banco arriba: BPA usa el código 01, BANDEC el 02 y BANMET el 03 (se aplica a autenticarse y registrar tarjeta; los demás códigos son iguales para todos los bancos). Códigos de fuentes de la comunidad: si alguno falla, confirma en www.transfermovil.cu o en tu banco."
     )
 
+    val enzona = ModuloApp(
+        id = "enzona",
+        titulo = "EnZona",
+        emoji = "\ud83d\udca0",
+        presentacion = "Tu cuenta EnZona por internet: saldo, transferencias y pagos QR.",
+        colorA = 0xFF0D47A1,
+        colorB = 0xFF1E88E5,
+        opciones = listOf(
+            OpcionMenu(
+                id = "enzona-saldo",
+                titulo = "Saldo y tarjetas",
+                emoji = "\ud83d\udcb3",
+                descripcion = "Las tarjetas de tu cuenta EnZona y el saldo disponible de cada una.",
+                pantalla = "enzona",
+                inicio = "saldo",
+                color = 0xFF0288D1
+            ),
+            OpcionMenu(
+                id = "enzona-transferir",
+                titulo = "Transferir",
+                emoji = "\ud83d\udcb8",
+                descripcion = "Transferir desde tus tarjetas EnZona a cualquier tarjeta de 16 d\u00edgitos.",
+                pantalla = "enzona",
+                inicio = "transferir",
+                color = 0xFF7C3AED
+            ),
+            OpcionMenu(
+                id = "enzona-qr",
+                titulo = "Pagar QR",
+                emoji = "\ud83d\udcf7",
+                descripcion = "Escanea el QR de EnZona del comercio o persona y paga con tu contrase\u00f1a de pago.",
+                pantalla = "enzona",
+                inicio = "qr",
+                color = 0xFF059669
+            )
+        ),
+        nota = "EnZona funciona por internet con tu cuenta de la app oficial de EnZona (necesitas cuenta creada con tarjetas vinculadas). Tus claves se escriben solo en la p\u00e1gina de EnZona; misServicios no las ve."
+    )
+
     val nota = "La mayoría de los códigos son gratuitos y no necesitan internet. Si alguno no funciona, consulta www.etecsa.cu o llama al servicio al cliente."
 }

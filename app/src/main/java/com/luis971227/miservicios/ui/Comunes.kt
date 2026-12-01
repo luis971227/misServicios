@@ -66,6 +66,7 @@ import com.luis971227.miservicios.data.Modulos
 import com.luis971227.miservicios.data.ModuloApp
 import com.luis971227.miservicios.data.OpcionMenu
 import com.luis971227.miservicios.marcarCodigo
+import com.luis971227.miservicios.ui.enzona.PantallaEnZona
 import com.luis971227.miservicios.ui.etecsa.PantallaCompras
 import com.luis971227.miservicios.ui.transfermovil.PantallaContactos
 import com.luis971227.miservicios.ui.transfermovil.PantallaPagos
@@ -122,6 +123,8 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     var cambiarPinAbierto by remember(modulo.id) { mutableStateOf(false) }
     var giroAbierto by remember(modulo.id) { mutableStateOf(false) }
     var pagoLineaAbierto by remember(modulo.id) { mutableStateOf(false) }
+    var enzonaAbierto by remember(modulo.id) { mutableStateOf(false) }
+    var enzonaInicio by remember(modulo.id) { mutableStateOf("saldo") }
     var ayudaAbierta by remember(modulo.id) { mutableStateOf(false) }
     var asistenteAbierta by remember(modulo.id) { mutableStateOf(false) }
     var transferAbierta by remember(modulo.id) { mutableStateOf(false) }
@@ -151,7 +154,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     }
 
     SideEffect {
-        onPantallaAbierta(perfilAbierto || contactosAbierta || pagosAbierta || ayudaAbierta || asistenteAbierta || transferAbierta || comprasAbierta || giroAbierto || pagoLineaAbierto || abierta != null)
+        onPantallaAbierta(perfilAbierto || contactosAbierta || pagosAbierta || ayudaAbierta || asistenteAbierta || transferAbierta || comprasAbierta || giroAbierto || pagoLineaAbierto || enzonaAbierto || abierta != null)
     }
 
     val opcion = abierta
@@ -247,6 +250,11 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                 marcar(cadena)
             }
         )
+    } else if (enzonaAbierto) {
+        PantallaEnZona(
+            inicioId = enzonaInicio,
+            onVolver = { enzonaAbierto = false }
+        )
     } else if (opcion == null) {
         MenuModulo(
             modulo = modulo,
@@ -273,6 +281,10 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                     tocada.pantalla == "contactos" -> contactosAbierta = true
                     tocada.pantalla == "giro" -> giroAbierto = true
                     tocada.pantalla == "pago-linea" -> pagoLineaAbierto = true
+                    tocada.pantalla == "enzona" -> {
+                        enzonaInicio = tocada.inicio ?: "saldo"
+                        enzonaAbierto = true
+                    }
                     tocada.pantalla == "pagos" -> {
                         pagosServicioInicial = tocada.inicio ?: ""
                         pagosAbierta = true
