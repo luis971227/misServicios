@@ -304,7 +304,7 @@ fun PantallaTransferir(
                             value = destino,
                             onValueChange = { destino = it },
                             label = { Text("Tarjeta del destinatario", maxLines = 1) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                             singleLine = true,
                             trailingIcon = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -332,11 +332,19 @@ fun PantallaTransferir(
                                 .fillMaxWidth()
                                 .onFocusChanged { if (it.isFocused) cuentasAbiertas = true }
                         )
+                        val filtroDest = destino.trim().replace("-", "")
+                        val cuentasFiltradas: List<CuentaGuardada> = if (filtroDest.isEmpty()) {
+                            cuentas
+                        } else {
+                            cuentas.filter { c ->
+                                c.nombre.contains(filtroDest, ignoreCase = true) || c.numero.contains(filtroDest)
+                            }
+                        }
                         DropdownMenu(
-                            expanded = cuentasAbiertas && cuentas.isNotEmpty(),
+                            expanded = cuentasAbiertas && cuentasFiltradas.isNotEmpty(),
                             onDismissRequest = { cuentasAbiertas = false }
                         ) {
-                            cuentas.forEach { cuenta ->
+                            cuentasFiltradas.forEach { cuenta ->
                                 DropdownMenuItem(
                                     text = {
                                         Text(
@@ -354,19 +362,6 @@ fun PantallaTransferir(
                                     }
                                 )
                             }
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        "Gestionar contactos",
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                },
-                                onClick = {
-                                    cuentasAbiertas = false
-                                    contactoAbierto = true
-                                }
-                            )
                         }
                     }
                     // Guardar la cuenta con el nombre que escribas (solo si marcas guardar)
@@ -449,7 +444,6 @@ fun PantallaTransferir(
                             value = when {
                                 tipoOrigen == "cup" -> "Cuenta CUP"
                                 tipoOrigen == "usd" -> "Cuenta USD"
-                                tipoOrigen == "mis" && cuentaMis.isNotBlank() -> "\u2022\u2022\u2022\u2022 " + cuentaMis.takeLast(4)
                                 tipoOrigen == "mis" -> "Mis Cuentas"
                                 tipoOrigen == "insertar" && nuevaOrigen.replace("-", "").trim().length in 4..19 ->
                                     "\u2022\u2022\u2022\u2022 " + nuevaOrigen.replace("-", "").trim().takeLast(4)
@@ -502,42 +496,34 @@ fun PantallaTransferir(
                             )
                         }
                     }
-                    if (tipoOrigen == "mis") {
-                        if (tarjetasOrigen.isEmpty()) {
-                            Text(
-                                "No tienes cuentas guardadas. Usa \uff0b Insertar mi cuenta para añadir una.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                    if (tipoOrigen == "mis" && tarjetasOrigen.isNotEmpty()) {
+                        Box {
+                            OutlinedTextField(
+                                value = if (cuentaMis.isBlank()) "Selecciona una cuenta" else "\u2022\u2022\u2022\u2022 " + cuentaMis.takeLast(4),
+                                onValueChange = { },
+                                readOnly = true,
+                                label = { Text("Tus cuentas guardadas", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                trailingIcon = { Text("\u25be") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
                             )
-                        } else {
-                            Box {
-                                OutlinedTextField(
-                                    value = if (cuentaMis.isBlank()) "Selecciona una cuenta" else "\u2022\u2022\u2022\u2022 " + cuentaMis.takeLast(4),
-                                    onValueChange = { },
-                                    readOnly = true,
-                                    label = { Text("Tus cuentas guardadas", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    trailingIcon = { Text("\u25be") },
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                                Box(
-                                    Modifier
-                                        .matchParentSize()
-                                        .clickable { misAbierto = true }
-                                )
-                                DropdownMenu(
-                                    expanded = misAbierto,
-                                    onDismissRequest = { misAbierto = false }
-                                ) {
-                                    tarjetasOrigen.forEach { tarjeta ->
-                                        DropdownMenuItem(
-                                            text = { Text("\u2022\u2022\u2022\u2022 " + tarjeta.takeLast(4)) },
-                                            onClick = {
-                                                cuentaMis = tarjeta
-                                                misAbierto = false
-                                            }
-                                        )
-                                    }
+                            Box(
+                                Modifier
+                                    .matchParentSize()
+                                    .clickable { misAbierto = true }
+                            )
+                            DropdownMenu(
+                                expanded = misAbierto,
+                                onDismissRequest = { misAbierto = false }
+                            ) {
+                                tarjetasOrigen.forEach { tarjeta ->
+                                    DropdownMenuItem(
+                                        text = { Text("\u2022\u2022\u2022\u2022 " + tarjeta.takeLast(4)) },
+                                        onClick = {
+                                            cuentaMis = tarjeta
+                                            misAbierto = false
+                                        }
+                                    )
                                 }
                             }
                         }
