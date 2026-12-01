@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -298,69 +300,98 @@ fun PantallaTransferir(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // 1. Cuenta del destinatario (16 dígitos) con autocompletado de cuentas guardadas
-                    Box {
-                        OutlinedTextField(
-                            value = destino,
-                            onValueChange = { destino = it },
-                            label = { Text("Tarjeta del destinatario", maxLines = 1) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                            singleLine = true,
-                            trailingIcon = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (destino.isNotBlank()) {
-                                        IconButton(onClick = { destino = ""; telefono = ""; nombre = "" }) {
-                                            Icon(
-                                                Icons.Outlined.Close,
-                                                contentDescription = "Limpiar el campo",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                    if (cuentas.isNotEmpty()) {
-                                        IconButton(onClick = { cuentasAbiertas = !cuentasAbiertas }) {
-                                            Icon(
-                                                Icons.Outlined.ArrowDropDown,
-                                                contentDescription = "Elegir un contacto guardado",
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
+                    // 1. Cuenta del destinatario (16 d\u00edgitos) con autocompletado en vivo
+                    var destinoEnfoque by remember { mutableStateOf(false) }
+                    val filtroDest = destino.trim().replace("-", "")
+                    val cuentasFiltradas: List<CuentaGuardada> = if (filtroDest.isEmpty()) {
+                        cuentas
+                    } else {
+                        cuentas.filter { c ->
+                            c.nombre.contains(filtroDest, ignoreCase = true) || c.numero.contains(filtroDest)
+                        }
+                    }
+                    val seleccionUnica = cuentasFiltradas.size == 1 && cuentasFiltradas[0].numero == filtroDest
+                    OutlinedTextField(
+                        value = destino,
+                        onValueChange = { destino = it },
+                        label = { Text("Tarjeta del destinatario", maxLines = 1) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                        singleLine = true,
+                        trailingIcon = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (destino.isNotBlank()) {
+                                    IconButton(onClick = { destino = ""; telefono = ""; nombre = "" }) {
+                                        Icon(
+                                            Icons.Outlined.Close,
+                                            contentDescription = "Limpiar el campo",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
                                 }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onFocusChanged { if (it.isFocused) cuentasAbiertas = true }
-                        )
-                        val filtroDest = destino.trim().replace("-", "")
-                        val cuentasFiltradas: List<CuentaGuardada> = if (filtroDest.isEmpty()) {
-                            cuentas
-                        } else {
-                            cuentas.filter { c ->
-                                c.nombre.contains(filtroDest, ignoreCase = true) || c.numero.contains(filtroDest)
+                                if (cuentas.isNotEmpty()) {
+                                    IconButton(onClick = { cuentasAbiertas = !cuentasAbiertas }) {
+                                        Icon(
+                                            Icons.Outlined.ArrowDropDown,
+                                            contentDescription = "Elegir un contacto guardado",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
                             }
-                        }
-                        DropdownMenu(
-                            expanded = cuentasAbiertas && cuentasFiltradas.isNotEmpty(),
-                            onDismissRequest = { cuentasAbiertas = false }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { destinoEnfoque = it.isFocused }
+                    )
+                    if ((destinoEnfoque || cuentasAbiertas) && cuentasFiltradas.isNotEmpty() && !seleccionUnica) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 3.dp,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            cuentasFiltradas.forEach { cuenta ->
-                                DropdownMenuItem(
-                                    text = {
+                            Column(
+                                modifier = Modifier
+                                    .heightIn(max = 190.dp)
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                cuentasFiltradas.forEach { cuenta ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                destino = if (cuenta.numero.length == 16) {
+                                                    cuenta.numero.chunked(4).joinToString("-")
+                                                } else cuenta.numero
+                                                telefono = cuenta.telefono
+                                                nombre = cuenta.nombre
+                                                cuentasAbiertas = false
+                                            }
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(30.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                cuenta.nombre.trim().take(1).uppercase().ifBlank { "?" },
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        Spacer(Modifier.width(10.dp))
                                         Text(
                                             cuenta.nombre.ifBlank { "Sin nombre" },
-                                            fontWeight = FontWeight.Medium
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.weight(1f)
                                         )
-                                    },
-                                    onClick = {
-                                        destino = if (cuenta.numero.length == 16) {
-                                            cuenta.numero.chunked(4).joinToString("-")
-                                        } else cuenta.numero
-                                        telefono = cuenta.telefono
-                                        nombre = cuenta.nombre
-                                        cuentasAbiertas = false
                                     }
-                                )
+                                }
                             }
                         }
                     }
