@@ -472,34 +472,7 @@ fun PantallaTransferir(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    // Checks como la app oficial: notificar mi numero y omitir saldo restante en el SMS
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { enviarMovil = !enviarMovil }
-                    ) {
-                        Text(if (enviarMovil) "\u2611\ufe0f" else "\u2b1c", fontSize = 18.sp)
-                        Text(
-                            "Notificar mi n\u00famero al destinatario",
-                            modifier = Modifier.padding(start = 10.dp),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { omitirSaldo = !omitirSaldo }
-                    ) {
-                        Text(if (omitirSaldo) "\u2611\ufe0f" else "\u2b1c", fontSize = 18.sp)
-                        Text(
-                            "Omitir saldo restante en el SMS",
-                            modifier = Modifier.padding(start = 10.dp),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    // 6. Cuenta de origen: como el original (CUP / USD / Mis Cuentas / Insertar)
+                    // 6. Tipo de Cuenta: como el original (CUP / USD / Mis Cuentas / Insertar)
                     Box {
                         OutlinedTextField(
                             value = when {
@@ -513,7 +486,7 @@ fun PantallaTransferir(
                             },
                             onValueChange = { },
                             readOnly = true,
-                            label = { Text("Cuenta de origen", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            label = { Text("Tipo de Cuenta", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingIcon = { Text("\u25be") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -624,6 +597,33 @@ fun PantallaTransferir(
                             }
                         }
                     }
+                    // Checks como la app oficial: notificar mi numero y omitir saldo restante en el SMS
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { enviarMovil = !enviarMovil }
+                    ) {
+                        Text(if (enviarMovil) "\u2611\ufe0f" else "\u2b1c", fontSize = 18.sp)
+                        Text(
+                            "Notificar mi n\u00famero al destinatario",
+                            modifier = Modifier.padding(start = 10.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { omitirSaldo = !omitirSaldo }
+                    ) {
+                        Text(if (omitirSaldo) "\u2611\ufe0f" else "\u2b1c", fontSize = 18.sp)
+                        Text(
+                            "Omitir saldo restante en el SMS",
+                            modifier = Modifier.padding(start = 10.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                 }
             }
 
@@ -639,7 +639,7 @@ fun PantallaTransferir(
             Button(
                 onClick = {
                     if (tipoOrigen == "ninguna") {
-                        mensaje = "Selecciona una opción en Cuenta de origen"
+                        mensaje = "Selecciona una opción en Tipo de Cuenta"
                         return@Button
                     }
                     val numero = destino.trim().replace("-", "")
