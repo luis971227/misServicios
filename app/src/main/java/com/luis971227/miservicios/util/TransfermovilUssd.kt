@@ -151,7 +151,9 @@ object TransfermovilUssd {
         moneda: String,
         telefono: String,
         concepto: String,
-        origen: String = ""
+        origen: String = "",
+        enviarMovil: Boolean = false,
+        omitirSaldo: Boolean = false
     ): String? {
         return try {
             val destinoLimpio = destino.replace("-", "").trim()
@@ -177,18 +179,59 @@ object TransfermovilUssd {
                 usaOrigen ->
                     destinoLimpio + "*" + montoLimpio + "*" + monedaNum + "*" +
                         (if (esMonedaOrigen) monedaOrigen else "0") + "*" + tarjetaOrigen + "*" +
-                        (if (tel.length == 8) tel else "0000") + "*0*" + msg + "*0"
+                        (if (tel.length == 8) tel else "0000") + "*" + (if (enviarMovil) "1" else "0") + "*" + msg + "*" + (if (omitirSaldo) "1" else "0")
                 banco == "01" || banco == "03" ->
                     destinoLimpio + "*" + montoLimpio + "*" + monedaNum + "*" +
                         (if (tel.length == 8) tel else "00000000")
                 banco == "02" ->
                     destinoLimpio + "*" + montoLimpio + "*" + monedaNum + "*" + monedaNum + "*0000*" +
-                        (if (tel.length == 8) tel else "0000") + "*0*" + msg + "*0"
+                        (if (tel.length == 8) tel else "0000") + "*" + (if (enviarMovil) "1" else "0") + "*" + msg + "*" + (if (omitirSaldo) "1" else "0")
                 else ->
                     destinoLimpio + "*" + montoLimpio + "*" +
                         (if (tel.length == 8) tel else "00000000")
             }
             "*444*45*" + code(payload, semilla) + "*" + VERSION_TEL + "#"
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    // Pago en linea (PagoExterno) como la app oficial: *444*30*E(<banco>*<pin>*<cuenta>*<monto>*<moneda>*0*<proveedor>*<aux>*<origen>)*<version>#
+    // El QR del comercio aporta id_transaccion (cuenta), importe, moneda, numero_proveedor y aux (campo version del JSON)
+    fun construirPagoEnLinea(
+        banco: String,
+        cuenta: String,
+        monto: String,
+        moneda: String,
+        proveedor: String,
+        aux: String,
+        pin: String,
+        origen: String = ""
+    ): String? {
+        return try {
+            val cuentaLimpia = cuenta.trim()
+            val montoLimpio = monto.trim()
+            val proveedorLimpio = proveedor.trim()
+            val pinLimpio = pin.trim()
+            val auxLimpio = aux.trim()
+            val origenLimpio = origen.replace("-", "").trim()
+            val bancoLimpio = banco.trim()
+            if (cuentaLimpia.isEmpty() || montoLimpio.isEmpty() || proveedorLimpio.isEmpty()) return null
+            if (!cuentaLimpia.all { it.isDigit() } || !montoLimpio.all { it.isDigit() }) return null
+            if (!proveedorLimpio.all { it.isDigit() }) return null
+            if (cuentaLimpia.length > 19 || montoLimpio.length > 19 || proveedorLimpio.length > 19) return null
+            if (pinLimpio.length !in 4..5 || !pinLimpio.all { it.isDigit() }) return null
+            if (bancoLimpio.length != 2 || !bancoLimpio.all { it.isDigit() }) return null
+            val monedaNum = when (moneda.uppercase()) {
+                "MLC", "CUC" -> "2"
+                "USD" -> "3"
+                else -> "1"
+            }
+            val semilla = Random().nextInt(100)
+            val payload = bancoLimpio + "*" + pinLimpio + "*" + cuentaLimpia + "*" + montoLimpio + "*" + monedaNum + "*0*" +
+                proveedorLimpio + "*" + (if (auxLimpio.isEmpty()) "0" else auxLimpio) + "*" +
+                (if (origenLimpio.length in 4..19 && origenLimpio.all { it.isDigit() }) origenLimpio else "0")
+            "*444*30*" + code(payload, semilla) + "*" + VERSION_TEL + "#"
         } catch (e: Exception) {
             null
         }

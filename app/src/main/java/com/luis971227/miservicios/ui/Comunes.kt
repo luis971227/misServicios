@@ -73,6 +73,7 @@ import com.luis971227.miservicios.ui.transfermovil.PantallaPagoElectricidad
 import com.luis971227.miservicios.data.Perfil
 import com.luis971227.miservicios.ui.transfermovil.PantallaPerfil
 import com.luis971227.miservicios.ui.transfermovil.PantallaGiroPostal
+import com.luis971227.miservicios.ui.transfermovil.PantallaPagoLinea
 import com.luis971227.miservicios.util.TransfermovilUssd
 import com.luis971227.miservicios.ui.transfermovil.PantallaTransferir
 import com.luis971227.miservicios.util.AsistenteUssd
@@ -120,6 +121,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     var limiteMonedasAbierto by remember(modulo.id) { mutableStateOf(false) }
     var cambiarPinAbierto by remember(modulo.id) { mutableStateOf(false) }
     var giroAbierto by remember(modulo.id) { mutableStateOf(false) }
+    var pagoLineaAbierto by remember(modulo.id) { mutableStateOf(false) }
     var ayudaAbierta by remember(modulo.id) { mutableStateOf(false) }
     var asistenteAbierta by remember(modulo.id) { mutableStateOf(false) }
     var transferAbierta by remember(modulo.id) { mutableStateOf(false) }
@@ -149,7 +151,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
     }
 
     SideEffect {
-        onPantallaAbierta(perfilAbierto || contactosAbierta || pagosAbierta || ayudaAbierta || asistenteAbierta || transferAbierta || comprasAbierta || giroAbierto || abierta != null)
+        onPantallaAbierta(perfilAbierto || contactosAbierta || pagosAbierta || ayudaAbierta || asistenteAbierta || transferAbierta || comprasAbierta || giroAbierto || pagoLineaAbierto || abierta != null)
     }
 
     val opcion = abierta
@@ -217,7 +219,9 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                 val moneda = prefs.getString("asistente_moneda", "CUP") ?: "CUP"
                 val concepto = prefs.getString("asistente_concepto", "") ?: ""
                 val origen = prefs.getString("asistente_origen", "") ?: ""
-                val directa = TransfermovilUssd.construirTransferencia(banco, destino, monto, moneda, telefono, concepto, origen)
+                val enviarMovil = prefs.getString("asistente_enviar_movil", "0") == "1"
+                val omitirSaldo = prefs.getString("asistente_omitir_saldo", "0") == "1"
+                val directa = TransfermovilUssd.construirTransferencia(banco, destino, monto, moneda, telefono, concepto, origen, enviarMovil, omitirSaldo)
                 marcar(directa ?: "*444*45#")
             }
         )
@@ -232,6 +236,14 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
             onVolver = { giroAbierto = false },
             onEnviar = { cadena ->
                 giroAbierto = false
+                marcar(cadena)
+            }
+        )
+    } else if (pagoLineaAbierto) {
+        PantallaPagoLinea(
+            onVolver = { pagoLineaAbierto = false },
+            onPagar = { cadena ->
+                pagoLineaAbierto = false
                 marcar(cadena)
             }
         )
@@ -260,6 +272,7 @@ private fun ContenidoModulo(modulo: ModuloApp, onPantallaAbierta: (Boolean) -> U
                     tocada.pantalla == "perfil" -> perfilAbierto = true
                     tocada.pantalla == "contactos" -> contactosAbierta = true
                     tocada.pantalla == "giro" -> giroAbierto = true
+                    tocada.pantalla == "pago-linea" -> pagoLineaAbierto = true
                     tocada.pantalla == "pagos" -> {
                         pagosServicioInicial = tocada.inicio ?: ""
                         pagosAbierta = true

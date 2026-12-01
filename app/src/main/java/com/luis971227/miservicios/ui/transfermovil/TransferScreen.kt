@@ -90,6 +90,8 @@ fun PantallaTransferir(
     var destino by remember { mutableStateOf("") }
     var nombre by remember { mutableStateOf("") }
     var guardarNueva by remember { mutableStateOf(true) }
+    var enviarMovil by remember { mutableStateOf(false) }
+    var omitirSaldo by remember { mutableStateOf(false) }
     var telefono by remember { mutableStateOf("") }
     var monto by remember { mutableStateOf("") }
     var moneda by remember { mutableStateOf("CUP") }
@@ -470,6 +472,33 @@ fun PantallaTransferir(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    // Checks como la app oficial: notificar mi numero y omitir saldo restante en el SMS
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { enviarMovil = !enviarMovil }
+                    ) {
+                        Text(if (enviarMovil) "\u2611\ufe0f" else "\u2b1c", fontSize = 18.sp)
+                        Text(
+                            "Notificar mi n\u00famero al destinatario",
+                            modifier = Modifier.padding(start = 10.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { omitirSaldo = !omitirSaldo }
+                    ) {
+                        Text(if (omitirSaldo) "\u2611\ufe0f" else "\u2b1c", fontSize = 18.sp)
+                        Text(
+                            "Omitir saldo restante en el SMS",
+                            modifier = Modifier.padding(start = 10.dp),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                     // 6. Cuenta de origen: como el original (CUP / USD / Mis Cuentas / Insertar)
                     Box {
                         OutlinedTextField(
@@ -669,6 +698,8 @@ fun PantallaTransferir(
                         .putString("asistente_tipo", tipoTransfer)
                         .putString("asistente_concepto", "")
                         .putString("asistente_origen", origenFinal)
+                        .putString("asistente_enviar_movil", if (enviarMovil) "1" else "0")
+                        .putString("asistente_omitir_saldo", if (omitirSaldo) "1" else "0")
                         .putLong("asistente_ts", System.currentTimeMillis())
                         .apply()
                     val partes = mutableListOf(
@@ -683,6 +714,8 @@ fun PantallaTransferir(
                         }
                     )
                     if (telefono.isNotBlank()) partes.add("Teléfono: " + telefono.trim())
+                    if (enviarMovil) partes.add("Notifica tu número al destinatario")
+                    if (omitirSaldo) partes.add("Omite el saldo restante en el SMS")
                     onTransferir(numero, partes.joinToString(" \u00b7 "))
                 },
                 shape = RoundedCornerShape(10.dp),

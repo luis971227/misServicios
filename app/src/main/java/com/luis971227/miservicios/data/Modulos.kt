@@ -229,6 +229,16 @@ object Modulos {
                 color = 0xFFD97706
             ),
             OpcionMenu(
+                id = "pago-en-linea",
+                titulo = "Pago en l\u00ednea",
+                emoji = "\ud83d\uded2",
+                descripcion = "Paga con el QR del comercio o los datos de la pasarela, directo en una cadena.",
+                codigos = listOf("*444*30#"),
+                ocultarCodigos = true,
+                pantalla = "pago-linea",
+                color = 0xFF7C3AED
+            ),
+            OpcionMenu(
                 id = "pagar-electricidad",
                 titulo = "Pagar electricidad",
                 emoji = "⚡",
