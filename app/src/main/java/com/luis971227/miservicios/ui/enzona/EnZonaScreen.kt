@@ -105,6 +105,7 @@ fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
     var verificador by remember { mutableStateOf("") }
     var estado by remember { mutableStateOf("") }
     var canjeando by remember { mutableStateOf(false) }
+    var ayudaAbierta by remember { mutableStateOf(false) }
 
     var nombre by remember { mutableStateOf("") }
     var correo by remember { mutableStateOf("") }
@@ -201,6 +202,11 @@ fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
     // ---------- login con WebView ----------
     BackHandler(enabled = loginWeb) { loginWeb = false }
 
+    if (ayudaAbierta) {
+        PantallaGuiaEnZona(onVolver = { ayudaAbierta = false })
+        return
+    }
+
     if (loginWeb) {
         val urlLogin = EnZonaCliente.urlAutorizacion(verificador, estado)
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
@@ -265,7 +271,7 @@ fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            CabeceraEnZona(titulo = "EnZona", subtitulo = "Tu monedero por internet", onVolver = onVolver)
+            CabeceraEnZona(titulo = "EnZona", subtitulo = "Tu monedero por internet", onVolver = onVolver, onAyuda = { ayudaAbierta = true })
             Spacer(Modifier.height(28.dp))
             Text("💠", fontSize = 54.sp)
             Spacer(Modifier.height(12.dp))
@@ -302,6 +308,14 @@ fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
                     Text("Entrar o registrarme en EnZona", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "\ud83d\udcd6 Ver guía paso a paso",
+                color = acento,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { ayudaAbierta = true }.padding(8.dp)
+            )
             if (mensaje.isNotBlank()) {
                 Spacer(Modifier.height(16.dp))
                 Text(mensaje, color = rojoMal, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 28.dp))
@@ -315,7 +329,8 @@ fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
         CabeceraEnZona(
             titulo = "EnZona",
             subtitulo = if (nombre.isNotBlank()) nombre else "Cuenta EnZona",
-            onVolver = onVolver
+            onVolver = onVolver,
+            onAyuda = { ayudaAbierta = true }
         )
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
@@ -392,7 +407,106 @@ fun PantallaEnZona(inicioId: String, onVolver: () -> Unit) {
 }
 
 @Composable
-private fun CabeceraEnZona(titulo: String, subtitulo: String, onVolver: () -> Unit) {
+private fun PantallaGuiaEnZona(onVolver: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        CabeceraEnZona(titulo = "Guia de EnZona", subtitulo = "Que hacer y en que orden", onVolver = onVolver)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            GuiaPaso(
+                numero = "1",
+                titulo = "Crea tu cuenta (solo la primera vez)",
+                texto = "Toca el boton azul \u00abEntrar o registrarme en EnZona\u00bb. En la pagina que se abre, pulsa \u00abRegistrar ahora\u00bb y llena el formulario con tus datos: nombre y apellidos, carn\u00e9 de identidad, un correo o tu numero de movil, y una contrase\u00f1a. Escribe bien los caracteres de la imagen y pulsa REGISTRAR."
+            )
+            GuiaPaso(
+                numero = "2",
+                titulo = "Confirma tu cuenta",
+                texto = "EnZona te envia un c\u00f3digo por SMS o al correo que pusiste. Escribelo donde la pagina te lo pida. Sin este paso la cuenta no queda activa."
+            )
+            GuiaPaso(
+                numero = "3",
+                titulo = "Entra con tu cuenta",
+                texto = "En la misma p\u00e1gina pon tu usuario y tu contrase\u00f1a y autoriza el acceso. Al terminar vuelves solo a misServicios con la sesi\u00f3n abierta: tus claves nunca pasan por la app, se escriben \u00fanicamente en la p\u00e1gina de EnZona."
+            )
+            GuiaPaso(
+                numero = "4",
+                titulo = "Vincula tu tarjeta bancaria",
+                texto = "Vuelve al men\u00fa del m\u00f3dulo EnZona y entra en \u00abMis tarjetas\u00bb. Toca \u00abVincular tarjeta\u00bb, elige tu banco y pon el n\u00famero de tarjeta (16 d\u00edgitos), el vencimiento (MMAA) y tu nombre igual que aparece en la tarjeta. EnZona te pedir\u00e1 2 celdas de tu tarjeta de coordenadas y 2 posiciones del PIN de la tarjeta: ten ambas a mano. Si te equivocas, vuelve a intentarlo: salen celdas distintas cada vez."
+            )
+            GuiaPaso(
+                numero = "5",
+                titulo = "Consulta tu saldo",
+                texto = "En \u00abSaldo y tarjetas\u00bb ves cada tarjeta con su saldo disponible al momento, por internet, sin USSD ni mensajes."
+            )
+            GuiaPaso(
+                numero = "6",
+                titulo = "Transfiere a cualquier tarjeta",
+                texto = "En \u00abTransferir\u00bb elige tu tarjeta de origen, pon la tarjeta del destinatario (16 d\u00edgitos), su celular, el importe y un concepto. Confirmas con tu contrase\u00f1a de pago y listo."
+            )
+            GuiaPaso(
+                numero = "7",
+                titulo = "Paga con QR",
+                texto = "En \u00abPagar QR\u00bb escanea el c\u00f3digo de EnZona del comercio o de la persona (c\u00f3digos que empiezan por 01, 05 o 07), revisa a qui\u00e9n le vas a pagar, pon el importe si el QR no lo trae y confirma con tu contrase\u00f1a de pago."
+            )
+            GuiaNota(
+                "Tu contrase\u00f1a de pago son 6 d\u00edgitos y la defines al crear la cuenta EnZona: es la que la app te pide en cada transferencia y pago. Si la olvidas, recup\u00e9rala desde la p\u00e1gina oficial de EnZona."
+            )
+            Spacer(Modifier.height(10.dp))
+            Button(
+                onClick = onVolver,
+                colors = ButtonDefaults.buttonColors(containerColor = acento),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Text("Entendido, vamos all\u00e1", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}
+
+@Composable
+private fun GuiaPaso(numero: String, titulo: String, texto: String) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(CircleShape)
+                .background(acento),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(numero, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+            Spacer(Modifier.height(3.dp))
+            Text(texto, fontSize = 13.sp, color = Color(0xFF475569), lineHeight = 18.sp)
+        }
+    }
+}
+
+@Composable
+private fun GuiaNota(texto: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFFFEF3C7))
+            .padding(14.dp)
+    ) {
+        Text("\u26a0\ufe0f Importante", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF92400E))
+        Spacer(Modifier.height(4.dp))
+        Text(texto, fontSize = 13.sp, color = Color(0xFF92400E), lineHeight = 18.sp)
+    }
+}
+
+@Composable
+private fun CabeceraEnZona(titulo: String, subtitulo: String, onVolver: () -> Unit, onAyuda: (() -> Unit)? = null) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -412,9 +526,21 @@ private fun CabeceraEnZona(titulo: String, subtitulo: String, onVolver: () -> Un
                 Text("←", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.width(12.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(titulo, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 Text(subtitulo, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+            }
+            if (onAyuda != null) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.92f))
+                        .clickable { onAyuda() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("\u2753", color = colorA, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }
